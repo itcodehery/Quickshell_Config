@@ -240,6 +240,7 @@ ThemeBase {
     property bool   weatherImperial: false   // false = °C / km·h, true = °F / mph
     property bool   clock12h:        false   // false = 24h, true = 12h (AM/PM)
     property string clockVisualizerStyle: "ticks"  // "ticks", "waveform", "orbit", "constellation"
+    property string clockWatchFaceStyle: "chronometer" // "chronometer", "complications", "analog_bold", "analog_minimal"
 
     // ── widget/workspace state persistence ──
     property var barSeps: []
@@ -327,6 +328,8 @@ ThemeBase {
     onTileShape1x1Changed: if (_widgetsLoaded) saveWidgets()
     onTileShape1x2Changed: if (_widgetsLoaded) saveWidgets()
     onTileShape2x2Changed: if (_widgetsLoaded) saveWidgets()
+    onClockVisualizerStyleChanged: if (_widgetsLoaded) saveWidgets()
+    onClockWatchFaceStyleChanged: if (_widgetsLoaded) saveWidgets()
 
     function saveWidgets() { updatesWorkers.saveWidgets() }
 

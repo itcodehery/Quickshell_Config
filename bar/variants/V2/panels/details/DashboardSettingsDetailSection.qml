@@ -33,10 +33,66 @@ Item {
     readonly property string currentSliderStyle: (themeRoot && themeRoot.sliderStyle) ? themeRoot.sliderStyle : "android17"
     property real demoSliderVal: 65
 
-    readonly property string currentTileShape1x1: (themeRoot && themeRoot.tileShape1x1) ? themeRoot.tileShape1x1 : "circle"
-    readonly property string currentTileShape1x2: (themeRoot && themeRoot.tileShape1x2) ? themeRoot.tileShape1x2 : "capsule"
-    readonly property string currentTileShape2x2: (themeRoot && themeRoot.tileShape2x2) ? themeRoot.tileShape2x2 : "rounded"
-    property string activeTileShapeTab: "1x1" // "presets", "1x1", "1x2", "2x2"
+    readonly property string currentClockVizLabel: {
+        var s = (themeRoot && themeRoot.clockVisualizerStyle) ? themeRoot.clockVisualizerStyle : "ticks"
+        switch (s) {
+            case "waveform": return "Wave"
+            case "orbit": return "Orbit"
+            case "constellation":
+            case "aurora": return "Starweb"
+            default: return "Ticks"
+        }
+    }
+
+    // Display Projection state (via qs-project-ctl)
+    readonly property string projectctlPath: Quickshell.env("HOME") + "/.config/quickshell/bin/qs-project-ctl"
+    property string projectMode: "extend"
+    property string projectLabel: "Extend"
+    property bool projectHasExternal: false
+    property string projectInternalName: ""
+    property string projectExternalName: ""
+    property string _pendingProjectMode: ""
+
+    function applyProjectPayload(rawText) {
+        try {
+            var data = JSON.parse(rawText.trim())
+            projectMode = data.mode || "extend"
+            projectLabel = data.label || "Extend"
+            projectHasExternal = (data.has_external === true)
+            projectInternalName = data.internal || ""
+            projectExternalName = data.external || ""
+        } catch (e) {}
+    }
+
+    function setProjectMode(mode) {
+        _pendingProjectMode = mode
+        projectSetProc.running = false
+        projectSetProc.running = true
+    }
+
+    Process {
+        id: projectStatusProc
+        command: [settingsSection.projectctlPath, "status"]
+        stdout: StdioCollector {
+            onStreamFinished: settingsSection.applyProjectPayload(this.text)
+        }
+    }
+
+    Process {
+        id: projectSetProc
+        command: [settingsSection.projectctlPath, "set", settingsSection._pendingProjectMode]
+        stdout: StdioCollector {
+            onStreamFinished: settingsSection.applyProjectPayload(this.text)
+        }
+    }
+
+    Component.onCompleted: projectStatusProc.running = true
+    onVisibleChanged: {
+        if (visible) {
+            projectStatusProc.running = false
+            projectStatusProc.running = true
+        }
+    }
 
     function setShellStyle(style) {
         if (themeRoot) {
@@ -52,30 +108,18 @@ Item {
         }
     }
 
-    function setTileShape1x1(shape) {
+    function setBarColor(colorId) {
         if (themeRoot) {
-            themeRoot.tileShape1x1 = shape
+            themeRoot.barColor = colorId
             if (typeof themeRoot.saveWidgets === "function") themeRoot.saveWidgets()
         }
     }
 
-    function setTileShape1x2(shape) {
-        if (themeRoot) {
-            themeRoot.tileShape1x2 = shape
-            if (typeof themeRoot.saveWidgets === "function") themeRoot.saveWidgets()
-        }
-    }
+    readonly property string currentWatchFaceStyle: (themeRoot && themeRoot.clockWatchFaceStyle) ? themeRoot.clockWatchFaceStyle : "chronometer"
 
-    function setTileShape2x2(shape) {
+    function setClockWatchFaceStyle(style) {
         if (themeRoot) {
-            themeRoot.tileShape2x2 = shape
-            if (typeof themeRoot.saveWidgets === "function") themeRoot.saveWidgets()
-        }
-    }
-
-    function applyTilePreset(preset) {
-        if (themeRoot) {
-            themeRoot.setTileShapePreset(preset)
+            themeRoot.clockWatchFaceStyle = style
             if (typeof themeRoot.saveWidgets === "function") themeRoot.saveWidgets()
         }
     }
@@ -305,31 +349,31 @@ Item {
                             }
                         }
 
-                        // ── GROUP 3: DASHBOARD & TILES (Grid, Widgets & Shapes) ──
+                        // ── GROUP 3: DISPLAY & DASHBOARD ──
                         Column {
                             width: parent.width
                             spacing: 2
-                            visible: settingsSection.searchQuery === "" || "dashboard tiles grid clock format widgets temperature shapes shape 1x1 1x2 2x2 squircle leaf chamfer ticket".indexOf(settingsSection.searchQuery) >= 0
+                            visible: settingsSection.searchQuery === "" || "dashboard clock format visualizer weather temperature orbital pomodoro media display project mirror extend second pc screen monitor".indexOf(settingsSection.searchQuery) >= 0
 
-                            // Item 1: Tile Shapes
+                            // Item 1: Display & Projection
                             CategoryTile {
-                                catId: "tile_shapes"
-                                catTitle: "Tile Shapes"
-                                catSubtitle: settingsSection.currentTileShape1x1 + " • " + settingsSection.currentTileShape1x2
-                                catIcon: "category"
+                                catId: "display"
+                                catTitle: "Display & Project"
+                                catSubtitle: settingsSection.projectLabel
+                                catIcon: "cast"
                                 iconTint: (settingsSection.themeRoot && settingsSection.themeRoot.color03) ? settingsSection.themeRoot.color03 : "#10b981"
                                 isFirstInGroup: true
                                 isLastInGroup: false
                                 currentSelectedCat: settingsSection.selectedCat
-                                onTileClicked: settingsSection.selectCategory("tile_shapes")
+                                onTileClicked: settingsSection.selectCategory("display")
                             }
 
-                            // Item 2: Dashboard & Tiles Grid
+                            // Item 2: Dashboard Customization
                             CategoryTile {
                                 catId: "dashboard"
-                                catTitle: "Dashboard & Tiles"
-                                catSubtitle: ((settingsSection.themeRoot ? settingsSection.themeRoot.clock12h : false) ? "12h" : "24h") + ", tiles grid"
-                                catIcon: "grid_view"
+                                catTitle: "Dashboard"
+                                catSubtitle: ((settingsSection.themeRoot ? settingsSection.themeRoot.clock12h : false) ? "12h" : "24h") + " • " + settingsSection.currentClockVizLabel
+                                catIcon: "dashboard_customize"
                                 iconTint: (settingsSection.themeRoot && settingsSection.themeRoot.color04) ? settingsSection.themeRoot.color04 : "#a78bfa"
                                 isFirstInGroup: false
                                 isLastInGroup: true
@@ -395,10 +439,10 @@ Item {
                             switch (settingsSection.selectedCat) {
                                 case "bar_style": return "Bar Presentation Style"
                                 case "slider_style": return "Slider Appearance Style"
-                                case "tile_shapes": return "Tile Shapes & Geometry"
+                                case "display": return "Display & Projection"
                                 case "layout": return "Position & Structural Borders"
                                 case "appearance": return "Wallpaper & Color Scheme"
-                                case "dashboard": return "Dashboard & Tiles Customization"
+                                case "dashboard": return "Dashboard Customization"
                                 case "about": return "About Shell & Desktop"
                                 default: return "Settings"
                             }
@@ -791,527 +835,119 @@ Item {
                 }
 
                 // ─────────────────────────────────────────────────────────────
-                // ── CATEGORY: TILE SHAPES & GEOMETRY (1x1, 1x2, 2x2 & Presets) 
+                // ── CATEGORY: DISPLAY & PROJECTION (Extend, Mirror, Second, PC)
                 // ─────────────────────────────────────────────────────────────
                 Flickable {
                     anchors.fill: parent
-                    visible: settingsSection.selectedCat === "tile_shapes"
-                    contentHeight: tileShapesCol.implicitHeight + 20
+                    visible: settingsSection.selectedCat === "display"
+                    contentHeight: displayCol.implicitHeight + 12
                     boundsBehavior: Flickable.StopAtBounds
                     clip: true
 
                     Column {
-                        id: tileShapesCol
+                        id: displayCol
                         width: parent.width
-                        spacing: 10
+                        spacing: 8
 
-                        // ── Interactive Live Preview Header Card ──
+                        // Connected Displays Info Banner
                         Rectangle {
                             width: parent.width
-                            height: 100
-                            radius: 16
+                            height: 36
+                            radius: 12
                             color: Qt.rgba(settingsSection.inkCol.r, settingsSection.inkCol.g, settingsSection.inkCol.b, 0.05)
-                            border.width: 0
-                            border.color: Qt.rgba(settingsSection.sealCol.r, settingsSection.sealCol.g, settingsSection.sealCol.b, 0.25)
 
-                            Column {
+                            Row {
                                 anchors.fill: parent
-                                anchors.margins: 10
+                                anchors.leftMargin: 12
+                                anchors.rightMargin: 12
                                 spacing: 8
 
-                                Row {
-                                    width: parent.width
-                                    spacing: 6
-
-                                    IconText {
-                                        text: "category"
-                                        font.pixelSize: 14
-                                        color: settingsSection.sealCol
-                                        anchors.verticalCenter: parent.verticalCenter
-                                    }
-                                    Text {
-                                        text: "Live Tile Preview"
-                                        font.family: settingsSection.fontFam
-                                        font.pixelSize: 11
-                                        font.weight: Font.Bold
-                                        color: settingsSection.inkCol
-                                        anchors.verticalCenter: parent.verticalCenter
-                                    }
-                                    Item { width: 8; height: 1 }
-                                    Text {
-                                        text: "1x1: " + settingsSection.currentTileShape1x1 + "  •  1x2: " + settingsSection.currentTileShape1x2
-                                        font.family: settingsSection.fontFam
-                                        font.pixelSize: 10
-                                        color: settingsSection.inkCol
-                                        opacity: 0.65
-                                        anchors.verticalCenter: parent.verticalCenter
-                                    }
+                                IconText {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: settingsSection.projectHasExternal ? "monitor" : "laptop_chromebook"
+                                    font.pixelSize: 15
+                                    color: settingsSection.sealCol
                                 }
-
-                                Row {
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    spacing: 14
-
-                                    // 1x1 Sample Tile
-                                    Item {
-                                        width: 48
-                                        height: 48
-
-                                        StyledTileShape {
-                                            root: settingsSection.themeRoot
-                                            span: 1
-                                            shapeType: settingsSection.currentTileShape1x1
-                                            fillColor: settingsSection.sealCol
-                                        }
-
-                                        IconText {
-                                            anchors.centerIn: parent
-                                            text: "wifi"
-                                            font.pixelSize: 20
-                                            color: "#ffffff"
-                                        }
-                                    }
-
-                                    // 1x2 Sample Tile
-                                    Item {
-                                        width: 120
-                                        height: 48
-
-                                        StyledTileShape {
-                                            root: settingsSection.themeRoot
-                                            span: 2
-                                            shapeType: settingsSection.currentTileShape1x2
-                                            fillColor: Qt.rgba(settingsSection.inkCol.r, settingsSection.inkCol.g, settingsSection.inkCol.b, 0.10)
-                                            borderColor: (settingsSection.themeRoot && settingsSection.themeRoot.isLightMode) ? Qt.rgba(settingsSection.inkCol.r, settingsSection.inkCol.g, settingsSection.inkCol.b, 0.08) : "transparent"
-                                            borderWidth: (settingsSection.themeRoot && settingsSection.themeRoot.isLightMode) ? 1 : 0
-                                        }
-
-                                        Row {
-                                            anchors.fill: parent
-                                            anchors.margins: 8
-                                            spacing: 8
-                                            IconText {
-                                                text: "bluetooth"
-                                                font.pixelSize: 18
-                                                color: settingsSection.sealCol
-                                                anchors.verticalCenter: parent.verticalCenter
-                                            }
-                                            Column {
-                                                anchors.verticalCenter: parent.verticalCenter
-                                                width: parent.width - 26
-                                                spacing: 1
-                                                Text {
-                                                    text: "Bluetooth"
-                                                    font.family: settingsSection.fontFam
-                                                    font.pixelSize: 11
-                                                    font.weight: Font.DemiBold
-                                                    color: settingsSection.inkCol
-                                                    elide: Text.ElideRight
-                                                    width: parent.width
-                                                }
-                                                Text {
-                                                    text: "Connected"
-                                                    font.family: settingsSection.fontFam
-                                                    font.pixelSize: 9
-                                                    color: settingsSection.inkCol
-                                                    opacity: 0.6
-                                                    elide: Text.ElideRight
-                                                    width: parent.width
-                                                }
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-
-                        // ── Segmented Size Switcher Tabs ──
-                        Row {
-                            width: parent.width
-                            spacing: 6
-
-                            // Presets Tab
-                            Rectangle {
-                                width: (parent.width - 12) / 3
-                                height: 28
-                                radius: 14
-                                color: settingsSection.activeTileShapeTab === "presets"
-                                    ? settingsSection.sealCol
-                                    : (tabMaPre.containsMouse ? settingsSection.fillHoverCol : Qt.rgba(settingsSection.inkCol.r, settingsSection.inkCol.g, settingsSection.inkCol.b, 0.08))
-                                Behavior on color { ColorAnimation { duration: 150 } }
 
                                 Text {
-                                    anchors.centerIn: parent
-                                    text: "Presets"
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: settingsSection.projectHasExternal
+                                        ? ("Internal: " + (settingsSection.projectInternalName || "eDP") + "  •  External: " + settingsSection.projectExternalName)
+                                        : ("Internal: " + (settingsSection.projectInternalName || "eDP-1") + "  •  No external display detected")
                                     font.family: settingsSection.fontFam
-                                    font.pixelSize: 10
-                                    font.weight: settingsSection.activeTileShapeTab === "presets" ? Font.Bold : Font.Normal
-                                    color: settingsSection.activeTileShapeTab === "presets" ? "#ffffff" : settingsSection.inkCol
-                                }
-
-                                MouseArea {
-                                    id: tabMaPre
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: settingsSection.activeTileShapeTab = "presets"
-                                }
-                            }
-
-                            // 1x1 Tab
-                            Rectangle {
-                                width: (parent.width - 12) / 3
-                                height: 28
-                                radius: 14
-                                color: settingsSection.activeTileShapeTab === "1x1"
-                                    ? settingsSection.sealCol
-                                    : (tabMa1.containsMouse ? settingsSection.fillHoverCol : Qt.rgba(settingsSection.inkCol.r, settingsSection.inkCol.g, settingsSection.inkCol.b, 0.08))
-                                Behavior on color { ColorAnimation { duration: 150 } }
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "1x1 Tiles"
-                                    font.family: settingsSection.fontFam
-                                    font.pixelSize: 10
-                                    font.weight: settingsSection.activeTileShapeTab === "1x1" ? Font.Bold : Font.Normal
-                                    color: settingsSection.activeTileShapeTab === "1x1" ? "#ffffff" : settingsSection.inkCol
-                                }
-
-                                MouseArea {
-                                    id: tabMa1
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: settingsSection.activeTileShapeTab = "1x1"
-                                }
-                            }
-
-                            // 1x2 Tab
-                            Rectangle {
-                                width: (parent.width - 12) / 3
-                                height: 28
-                                radius: 14
-                                color: settingsSection.activeTileShapeTab === "1x2"
-                                    ? settingsSection.sealCol
-                                    : (tabMa2.containsMouse ? settingsSection.fillHoverCol : Qt.rgba(settingsSection.inkCol.r, settingsSection.inkCol.g, settingsSection.inkCol.b, 0.08))
-                                Behavior on color { ColorAnimation { duration: 150 } }
-
-                                Text {
-                                    anchors.centerIn: parent
-                                    text: "1x2 Tiles"
-                                    font.family: settingsSection.fontFam
-                                    font.pixelSize: 10
-                                    font.weight: settingsSection.activeTileShapeTab === "1x2" ? Font.Bold : Font.Normal
-                                    color: settingsSection.activeTileShapeTab === "1x2" ? "#ffffff" : settingsSection.inkCol
-                                }
-
-                                MouseArea {
-                                    id: tabMa2
-                                    anchors.fill: parent
-                                    hoverEnabled: true
-                                    cursorShape: Qt.PointingHandCursor
-                                    onClicked: settingsSection.activeTileShapeTab = "1x2"
+                                    font.pixelSize: 11
+                                    font.weight: Font.Medium
+                                    color: settingsSection.inkCol
+                                    opacity: 0.78
                                 }
                             }
                         }
 
-                        // ═════════════════════════════════════════════════════
-                        // ── TAB VIEW 0: PRESET COMBINATIONS ──────────────────
-                        // ═════════════════════════════════════════════════════
-                        Column {
-                            width: parent.width
-                            spacing: 8
-                            visible: settingsSection.activeTileShapeTab === "presets"
+                        // Option 1: Extend
+                        StyleOptionCard {
+                            title: "Extend"
+                            subtitle: "Extend desktop workspace across all connected displays"
+                            badgeText: "Multi-screen"
+                            isSelected: settingsSection.projectMode === "extend"
+                            onCardClicked: settingsSection.setProjectMode("extend")
 
-                            StyleOptionCard {
-                                title: "Material You Classic"
-                                subtitle: "Circle (1x1) and Stadium Capsule (1x2)"
-                                badgeText: "Default"
-                                isSelected: settingsSection.currentTileShape1x1 === "circle" && settingsSection.currentTileShape1x2 === "capsule"
-                                onCardClicked: settingsSection.applyTilePreset("default")
-
-                                Item {
-                                    anchors.centerIn: parent; width: 66; height: 32
-                                    StyledTileShape { root: settingsSection.themeRoot; span: 2; shapeType: "capsule"; fillColor: settingsSection.sealCol }
-                                }
-                            }
-
-                            StyleOptionCard {
-                                title: "Continuous Squircle"
-                                subtitle: "Unified modern Apple / Material 3 super-ellipse geometry"
-                                badgeText: "Unified"
-                                isSelected: settingsSection.currentTileShape1x1 === "squircle" && settingsSection.currentTileShape1x2 === "squircle"
-                                onCardClicked: settingsSection.applyTilePreset("squircle")
-
-                                Item {
-                                    anchors.centerIn: parent; width: 66; height: 32
-                                    StyledTileShape { root: settingsSection.themeRoot; span: 2; shapeType: "squircle"; fillColor: settingsSection.sealCol }
-                                }
-                            }
-
-                            StyleOptionCard {
-                                title: "Organic Leaf"
-                                subtitle: "Fluid asymmetric diagonal curves with natural teardrop tension"
-                                badgeText: "Organic"
-                                isSelected: settingsSection.currentTileShape1x1 === "leaf" && settingsSection.currentTileShape1x2 === "leaf"
-                                onCardClicked: settingsSection.applyTilePreset("leaf")
-
-                                Item {
-                                    anchors.centerIn: parent; width: 66; height: 32
-                                    StyledTileShape { root: settingsSection.themeRoot; span: 2; shapeType: "leaf"; fillColor: settingsSection.sealCol }
-                                }
-                            }
-
-                            StyleOptionCard {
-                                title: "Cyber Chamfer"
-                                subtitle: "Futuristic 45° cut corners with high-tech industrial aesthetic"
-                                badgeText: "Cyberpunk"
-                                isSelected: settingsSection.currentTileShape1x1 === "chamfer" && settingsSection.currentTileShape1x2 === "chamfer"
-                                onCardClicked: settingsSection.applyTilePreset("chamfer")
-
-                                Item {
-                                    anchors.centerIn: parent; width: 66; height: 32
-                                    StyledTileShape { root: settingsSection.themeRoot; span: 2; shapeType: "chamfer"; fillColor: settingsSection.sealCol }
-                                }
-                            }
-
-                            StyleOptionCard {
-                                title: "Retro Ticket"
-                                subtitle: "Stylized transit pass with side notches and stamp corners"
-                                badgeText: "Retro"
-                                isSelected: settingsSection.currentTileShape1x1 === "ticket" && settingsSection.currentTileShape1x2 === "ticket"
-                                onCardClicked: settingsSection.applyTilePreset("ticket")
-
-                                Item {
-                                    anchors.centerIn: parent; width: 66; height: 32
-                                    StyledTileShape { root: settingsSection.themeRoot; span: 2; shapeType: "ticket"; fillColor: settingsSection.sealCol }
-                                }
-                            }
-
-                            StyleOptionCard {
-                                title: "Neo-Block Minimal"
-                                subtitle: "Crisp Braun / Teenage Engineering tight 6px technical frames"
-                                badgeText: "Minimal"
-                                isSelected: settingsSection.currentTileShape1x1 === "block" && settingsSection.currentTileShape1x2 === "block"
-                                onCardClicked: settingsSection.applyTilePreset("block")
-
-                                Item {
-                                    anchors.centerIn: parent; width: 66; height: 32
-                                    StyledTileShape { root: settingsSection.themeRoot; span: 2; shapeType: "block"; fillColor: settingsSection.sealCol }
-                                }
-                            }
-
-                            StyleOptionCard {
-                                title: "Geometric Crest"
-                                subtitle: "Diamond (1x1) and Folder Tab (1x2)"
-                                badgeText: "Heraldic"
-                                isSelected: settingsSection.currentTileShape1x1 === "diamond" && settingsSection.currentTileShape1x2 === "tab"
-                                onCardClicked: settingsSection.applyTilePreset("crest")
-
-                                Item {
-                                    anchors.centerIn: parent; width: 66; height: 32
-                                    StyledTileShape { root: settingsSection.themeRoot; span: 2; shapeType: "tab"; fillColor: settingsSection.sealCol }
-                                }
+                            IconText {
+                                anchors.centerIn: parent
+                                text: "splitscreen"
+                                font.pixelSize: 24
+                                color: settingsSection.projectMode === "extend" ? settingsSection.sealCol : settingsSection.inkCol
                             }
                         }
 
-                        // ═════════════════════════════════════════════════════
-                        // ── TAB VIEW 1: 1x1 TILE SHAPE OPTIONS ──────────────
-                        // ═════════════════════════════════════════════════════
-                        Column {
-                            width: parent.width
-                            spacing: 8
-                            visible: settingsSection.activeTileShapeTab === "1x1"
+                        // Option 2: Mirror
+                        StyleOptionCard {
+                            title: "Mirror"
+                            subtitle: "Duplicate primary screen onto the external display"
+                            badgeText: "Duplicate"
+                            isSelected: settingsSection.projectMode === "mirror"
+                            onCardClicked: settingsSection.setProjectMode("mirror")
 
-                            StyleOptionCard {
-                                title: "Circle / Pebble"
-                                subtitle: "Pure spherical curve with maximum softness"
-                                badgeText: "Classic"
-                                isSelected: settingsSection.currentTileShape1x1 === "circle"
-                                onCardClicked: settingsSection.setTileShape1x1("circle")
-
-                                Item {
-                                    anchors.centerIn: parent; width: 34; height: 34
-                                    StyledTileShape { root: settingsSection.themeRoot; span: 1; shapeType: "circle"; fillColor: settingsSection.sealCol }
-                                }
-                            }
-
-                            StyleOptionCard {
-                                title: "Continuous Squircle"
-                                subtitle: "Refined super-ellipse with balanced continuous curvature"
-                                badgeText: "Squircle"
-                                isSelected: settingsSection.currentTileShape1x1 === "squircle"
-                                onCardClicked: settingsSection.setTileShape1x1("squircle")
-
-                                Item {
-                                    anchors.centerIn: parent; width: 34; height: 34
-                                    StyledTileShape { root: settingsSection.themeRoot; span: 1; shapeType: "squircle"; fillColor: settingsSection.sealCol }
-                                }
-                            }
-
-                            StyleOptionCard {
-                                title: "Organic Leaf"
-                                subtitle: "Dynamic diagonal asymmetric teardrop silhouette"
-                                badgeText: "Fluid"
-                                isSelected: settingsSection.currentTileShape1x1 === "leaf"
-                                onCardClicked: settingsSection.setTileShape1x1("leaf")
-
-                                Item {
-                                    anchors.centerIn: parent; width: 34; height: 34
-                                    StyledTileShape { root: settingsSection.themeRoot; span: 1; shapeType: "leaf"; fillColor: settingsSection.sealCol }
-                                }
-                            }
-
-                            StyleOptionCard {
-                                title: "Cyber Octagon"
-                                subtitle: "Diagonal 45° chamfered cuts on all four corners"
-                                badgeText: "Cyber"
-                                isSelected: settingsSection.currentTileShape1x1 === "chamfer"
-                                onCardClicked: settingsSection.setTileShape1x1("chamfer")
-
-                                Item {
-                                    anchors.centerIn: parent; width: 34; height: 34
-                                    StyledTileShape { root: settingsSection.themeRoot; span: 1; shapeType: "chamfer"; fillColor: settingsSection.sealCol }
-                                }
-                            }
-
-                            StyleOptionCard {
-                                title: "Diamond Emblem"
-                                subtitle: "Rounded rhombus crest with expressive geometric vertices"
-                                badgeText: "Emblem"
-                                isSelected: settingsSection.currentTileShape1x1 === "diamond"
-                                onCardClicked: settingsSection.setTileShape1x1("diamond")
-
-                                Item {
-                                    anchors.centerIn: parent; width: 34; height: 34
-                                    StyledTileShape { root: settingsSection.themeRoot; span: 1; shapeType: "diamond"; fillColor: settingsSection.sealCol }
-                                }
-                            }
-
-                            StyleOptionCard {
-                                title: "Ticket Stamp"
-                                subtitle: "Scalloped inward circular corner cutouts"
-                                badgeText: "Stamp"
-                                isSelected: settingsSection.currentTileShape1x1 === "ticket"
-                                onCardClicked: settingsSection.setTileShape1x1("ticket")
-
-                                Item {
-                                    anchors.centerIn: parent; width: 34; height: 34
-                                    StyledTileShape { root: settingsSection.themeRoot; span: 1; shapeType: "ticket"; fillColor: settingsSection.sealCol }
-                                }
-                            }
-
-                            StyleOptionCard {
-                                title: "Neo-Block"
-                                subtitle: "Ultra-clean tight 6px radius with architectural precision"
-                                badgeText: "Technical"
-                                isSelected: settingsSection.currentTileShape1x1 === "block"
-                                onCardClicked: settingsSection.setTileShape1x1("block")
-
-                                Item {
-                                    anchors.centerIn: parent; width: 34; height: 34
-                                    StyledTileShape { root: settingsSection.themeRoot; span: 1; shapeType: "block"; fillColor: settingsSection.sealCol }
-                                }
+                            IconText {
+                                anchors.centerIn: parent
+                                text: "filter_none"
+                                font.pixelSize: 22
+                                color: settingsSection.projectMode === "mirror" ? settingsSection.sealCol : settingsSection.inkCol
                             }
                         }
 
-                        // ═════════════════════════════════════════════════════
-                        // ── TAB VIEW 2: 1x2 TILE SHAPE OPTIONS ──────────────
-                        // ═════════════════════════════════════════════════════
-                        Column {
-                            width: parent.width
-                            spacing: 8
-                            visible: settingsSection.activeTileShapeTab === "1x2"
+                        // Option 3: Second Screen Only
+                        StyleOptionCard {
+                            title: "Second Screen Only"
+                            subtitle: settingsSection.projectHasExternal
+                                ? "Use external display only and disable internal screen"
+                                : "Requires an external display to be connected"
+                            badgeText: "External"
+                            isSelected: settingsSection.projectMode === "second"
+                            opacity: settingsSection.projectHasExternal ? 1.0 : 0.48
+                            enabled: settingsSection.projectHasExternal
+                            onCardClicked: settingsSection.setProjectMode("second")
 
-                            StyleOptionCard {
-                                title: "Stadium Capsule"
-                                subtitle: "Seamless full-radius ends for a signature floating pill"
-                                badgeText: "Pill"
-                                isSelected: settingsSection.currentTileShape1x2 === "capsule"
-                                onCardClicked: settingsSection.setTileShape1x2("capsule")
-
-                                Item {
-                                    anchors.centerIn: parent; width: 66; height: 28
-                                    StyledTileShape { root: settingsSection.themeRoot; span: 2; shapeType: "capsule"; fillColor: settingsSection.sealCol }
-                                }
+                            IconText {
+                                anchors.centerIn: parent
+                                text: "connected_tv"
+                                font.pixelSize: 24
+                                color: settingsSection.projectMode === "second" ? settingsSection.sealCol : settingsSection.inkCol
                             }
+                        }
 
-                            StyleOptionCard {
-                                title: "Squircle Card"
-                                subtitle: "Continuous super-ellipse card with balanced modern corners"
-                                badgeText: "Card"
-                                isSelected: settingsSection.currentTileShape1x2 === "squircle"
-                                onCardClicked: settingsSection.setTileShape1x2("squircle")
+                        // Option 4: PC Screen Only
+                        StyleOptionCard {
+                            title: "PC Screen Only"
+                            subtitle: "Use internal display only and disable external outputs"
+                            badgeText: "Internal"
+                            isSelected: settingsSection.projectMode === "pc"
+                            onCardClicked: settingsSection.setProjectMode("pc")
 
-                                Item {
-                                    anchors.centerIn: parent; width: 66; height: 28
-                                    StyledTileShape { root: settingsSection.themeRoot; span: 2; shapeType: "squircle"; fillColor: settingsSection.sealCol }
-                                }
-                            }
-
-                            StyleOptionCard {
-                                title: "Asymmetric Leaf"
-                                subtitle: "Dynamic opposite-corner curve ratio with directional flair"
-                                badgeText: "Organic"
-                                isSelected: settingsSection.currentTileShape1x2 === "leaf"
-                                onCardClicked: settingsSection.setTileShape1x2("leaf")
-
-                                Item {
-                                    anchors.centerIn: parent; width: 66; height: 28
-                                    StyledTileShape { root: settingsSection.themeRoot; span: 2; shapeType: "leaf"; fillColor: settingsSection.sealCol }
-                                }
-                            }
-
-                            StyleOptionCard {
-                                title: "Cyber Chamfer"
-                                subtitle: "Angled chamfered corners evoking tactical UI panels"
-                                badgeText: "Hex-Cut"
-                                isSelected: settingsSection.currentTileShape1x2 === "chamfer"
-                                onCardClicked: settingsSection.setTileShape1x2("chamfer")
-
-                                Item {
-                                    anchors.centerIn: parent; width: 66; height: 28
-                                    StyledTileShape { root: settingsSection.themeRoot; span: 2; shapeType: "chamfer"; fillColor: settingsSection.sealCol }
-                                }
-                            }
-
-                            StyleOptionCard {
-                                title: "Transit Ticket"
-                                subtitle: "Circular notch scallops cut into left and right flanks"
-                                badgeText: "Ticket"
-                                isSelected: settingsSection.currentTileShape1x2 === "ticket"
-                                onCardClicked: settingsSection.setTileShape1x2("ticket")
-
-                                Item {
-                                    anchors.centerIn: parent; width: 66; height: 28
-                                    StyledTileShape { root: settingsSection.themeRoot; span: 2; shapeType: "ticket"; fillColor: settingsSection.sealCol }
-                                }
-                            }
-
-                            StyleOptionCard {
-                                title: "Folder Tab"
-                                subtitle: "Rounded upper corners and crisp lower anchors"
-                                badgeText: "Tabbed"
-                                isSelected: settingsSection.currentTileShape1x2 === "tab"
-                                onCardClicked: settingsSection.setTileShape1x2("tab")
-
-                                Item {
-                                    anchors.centerIn: parent; width: 66; height: 28
-                                    StyledTileShape { root: settingsSection.themeRoot; span: 2; shapeType: "tab"; fillColor: settingsSection.sealCol }
-                                }
-                            }
-
-                            StyleOptionCard {
-                                title: "Neo-Block"
-                                subtitle: "Crisp 6px radius card with sharp modernist structure"
-                                badgeText: "Industrial"
-                                isSelected: settingsSection.currentTileShape1x2 === "block"
-                                onCardClicked: settingsSection.setTileShape1x2("block")
-
-                                Item {
-                                    anchors.centerIn: parent; width: 66; height: 28
-                                    StyledTileShape { root: settingsSection.themeRoot; span: 2; shapeType: "block"; fillColor: settingsSection.sealCol }
-                                }
+                            IconText {
+                                anchors.centerIn: parent
+                                text: "laptop_chromebook"
+                                font.pixelSize: 24
+                                color: settingsSection.projectMode === "pc" ? settingsSection.sealCol : settingsSection.inkCol
                             }
                         }
                     }
@@ -1411,10 +1047,10 @@ Item {
                             }
                         }
 
-                        // Color Palette Swatches Preview Card
+                        // Bar Accent Color Selector Card
                         Rectangle {
                             width: parent.width
-                            height: 48
+                            height: 54
                             radius: 12
                             color: Qt.rgba(settingsSection.inkCol.r, settingsSection.inkCol.g, settingsSection.inkCol.b, 0.05)
                             border.width: 0
@@ -1426,34 +1062,66 @@ Item {
                                 anchors.rightMargin: 12
                                 spacing: 12
 
-                                Text {
-                                    text: "Current Accent Palette"
-                                    font.family: settingsSection.fontFam
-                                    font.pixelSize: 11
-                                    font.weight: Font.DemiBold
-                                    color: settingsSection.inkCol
+                                Column {
                                     anchors.verticalCenter: parent.verticalCenter
+                                    spacing: 1
+
+                                    Text {
+                                        text: "Bar Accent Color"
+                                        font.family: settingsSection.fontFam
+                                        font.pixelSize: 11
+                                        font.weight: Font.DemiBold
+                                        color: settingsSection.inkCol
+                                    }
+
+                                    Text {
+                                        text: settingsSection.themeRoot
+                                            ? ("Active: " + settingsSection.themeRoot.barColorLabel(settingsSection.themeRoot.barColor))
+                                            : "Select accent color"
+                                        font.family: settingsSection.fontFam
+                                        font.pixelSize: 10
+                                        color: settingsSection.inkCol
+                                        opacity: 0.62
+                                    }
                                 }
 
-                                Item { width: Math.max(1, parent.width - 200 - swatchesRow.implicitWidth); height: 1 }
+                                Item { width: Math.max(1, parent.width - 170 - swatchesRow.implicitWidth); height: 1 }
 
                                 Row {
                                     id: swatchesRow
                                     anchors.verticalCenter: parent.verticalCenter
-                                    spacing: 6
+                                    spacing: 7
 
                                     Repeater {
-                                        model: [
-                                            settingsSection.sealCol,
-                                            (settingsSection.themeRoot && settingsSection.themeRoot.color01) ? settingsSection.themeRoot.color01 : "#d15842",
-                                            (settingsSection.themeRoot && settingsSection.themeRoot.color03) ? settingsSection.themeRoot.color03 : "#dca85b",
-                                            (settingsSection.themeRoot && settingsSection.themeRoot.color04) ? settingsSection.themeRoot.color04 : "#55889e",
-                                            (settingsSection.themeRoot && settingsSection.themeRoot.color06) ? settingsSection.themeRoot.color06 : "#de7e3b"
-                                        ]
+                                        model: settingsSection.themeRoot
+                                            ? settingsSection.themeRoot.barColorOptions
+                                            : ["color01", "color02", "color03", "color04", "color05", "color06", "color07", "foreground"]
                                         delegate: Rectangle {
-                                            width: 18; height: 18; radius: 9
-                                            color: modelData
-                                            border.width: 0
+                                            id: swatchItem
+                                            required property string modelData
+                                            readonly property bool isActive: settingsSection.themeRoot && settingsSection.themeRoot.barColor === modelData
+                                            width: 20; height: 20; radius: 10
+                                            color: settingsSection.themeRoot ? settingsSection.themeRoot.paletteColor(modelData) : settingsSection.sealCol
+                                            border.width: isActive ? 2 : 0
+                                            border.color: isActive ? settingsSection.inkCol : "transparent"
+                                            scale: swatchHov.hovered ? 1.18 : (isActive ? 1.1 : 0.94)
+                                            Behavior on scale { NumberAnimation { duration: 120; easing.type: Easing.OutBack; easing.overshoot: 1.3 } }
+
+                                            IconText {
+                                                anchors.centerIn: parent
+                                                visible: swatchItem.isActive
+                                                text: "check"
+                                                color: settingsSection.themeRoot ? settingsSection.themeRoot.paletteContrastColor(swatchItem.modelData) : "#121212"
+                                                font.pixelSize: 10
+                                                font.weight: Font.Bold
+                                            }
+
+                                            HoverHandler { id: swatchHov; cursorShape: Qt.PointingHandCursor }
+                                            MouseArea {
+                                                anchors.fill: parent
+                                                cursorShape: Qt.PointingHandCursor
+                                                onClicked: settingsSection.setBarColor(swatchItem.modelData)
+                                            }
                                         }
                                     }
                                 }
@@ -1468,7 +1136,7 @@ Item {
                 Flickable {
                     anchors.fill: parent
                     visible: settingsSection.selectedCat === "dashboard"
-                    contentHeight: dashboardCol.implicitHeight
+                    contentHeight: dashboardCol.implicitHeight + 16
                     boundsBehavior: Flickable.StopAtBounds
                     clip: true
 
@@ -1497,36 +1165,6 @@ Item {
                             }
                         }
 
-                        // Setting: Clock Visualizer Style
-                        SettingsOptionRow {
-                            title: "Clock Visualizer Style"
-                            description: "Audio visualizer style around the dashboard watch face"
-                            Row {
-                                spacing: 4
-
-                                BouncyPillButton {
-                                    label: "Ticks"
-                                    isActive: !settingsSection.themeRoot || settingsSection.themeRoot.clockVisualizerStyle === "ticks"
-                                    onClicked: settingsSection.setClockVisualizerStyle("ticks")
-                                }
-                                BouncyPillButton {
-                                    label: "Wave"
-                                    isActive: settingsSection.themeRoot && settingsSection.themeRoot.clockVisualizerStyle === "waveform"
-                                    onClicked: settingsSection.setClockVisualizerStyle("waveform")
-                                }
-                                BouncyPillButton {
-                                    label: "Orbit"
-                                    isActive: settingsSection.themeRoot && settingsSection.themeRoot.clockVisualizerStyle === "orbit"
-                                    onClicked: settingsSection.setClockVisualizerStyle("orbit")
-                                }
-                                BouncyPillButton {
-                                    label: "Starweb"
-                                    isActive: settingsSection.themeRoot && (settingsSection.themeRoot.clockVisualizerStyle === "constellation" || settingsSection.themeRoot.clockVisualizerStyle === "aurora")
-                                    onClicked: settingsSection.setClockVisualizerStyle("constellation")
-                                }
-                            }
-                        }
-
                         // Setting: Temperature Unit
                         SettingsOptionRow {
                             title: "Temperature Scale"
@@ -1547,29 +1185,315 @@ Item {
                             }
                         }
 
-                        // Setting: Tile Grid Management
-                        SettingsOptionRow {
-                            title: "Dashboard Tiles Grid"
-                            description: "Rearrange tiles, resize spans, or restore default arrangement"
-                            Row {
-                                spacing: 6
+                        // ── Watch Face Styles ──
+                        Text {
+                            text: "Watch Face Style"
+                            font.family: settingsSection.fontFam
+                            font.pixelSize: 10
+                            font.weight: Font.DemiBold
+                            color: settingsSection.sealCol
+                            topPadding: 4
+                        }
 
-                                BouncyPillButton {
-                                    label: "Edit Layout"
-                                    isActive: true
-                                    onClicked: {
-                                        if (dashboardContent) {
-                                            dashboardContent.activeDetailView = ""
-                                            dashboardContent.editTilesMode = true
+                        StyleOptionCard {
+                            title: "Chronometer"
+                            subtitle: "Centered time pill with date and day progress"
+                            badgeText: "Digital"
+                            isSelected: settingsSection.currentWatchFaceStyle === "chronometer"
+                            onCardClicked: settingsSection.setClockWatchFaceStyle("chronometer")
+
+                            Item {
+                                anchors.centerIn: parent; width: 42; height: 42
+                                Rectangle {
+                                    anchors.fill: parent; radius: 21
+                                    color: Qt.rgba(settingsSection.paperCol.r, settingsSection.paperCol.g, settingsSection.paperCol.b, 0.85)
+                                    border.width: 1
+                                    border.color: Qt.rgba(settingsSection.inkCol.r, settingsSection.inkCol.g, settingsSection.inkCol.b, 0.16)
+                                    Rectangle {
+                                        anchors.centerIn: parent
+                                        width: 26; height: 11; radius: 5
+                                        color: Qt.rgba(settingsSection.sealCol.r, settingsSection.sealCol.g, settingsSection.sealCol.b, 0.25)
+                                        Text {
+                                            anchors.centerIn: parent
+                                            text: "10:10"
+                                            font.family: settingsSection.fontFam
+                                            font.pixelSize: 7
+                                            font.weight: Font.Bold
+                                            color: settingsSection.sealCol
                                         }
-                                        settingsSection.closeRequested()
                                     }
                                 }
-                                BouncyPillButton {
-                                    label: "Reset"
-                                    isActive: false
-                                    onClicked: {
-                                        if (dashboardContent) dashboardContent.resetTilesLayout()
+                            }
+                        }
+
+                        StyleOptionCard {
+                            title: "Telemetry Rings"
+                            subtitle: "Digital time pill with battery, thermal, and day rings"
+                            badgeText: "Complications"
+                            isSelected: settingsSection.currentWatchFaceStyle === "complications"
+                            onCardClicked: settingsSection.setClockWatchFaceStyle("complications")
+
+                            Item {
+                                anchors.centerIn: parent; width: 42; height: 42
+                                Rectangle {
+                                    anchors.fill: parent; radius: 21
+                                    color: Qt.rgba(settingsSection.paperCol.r, settingsSection.paperCol.g, settingsSection.paperCol.b, 0.85)
+                                    border.width: 1
+                                    border.color: Qt.rgba(settingsSection.sealCol.r, settingsSection.sealCol.g, settingsSection.sealCol.b, 0.35)
+                                    Rectangle {
+                                        x: 6; anchors.verticalCenter: parent.verticalCenter
+                                        width: 17; height: 9; radius: 4
+                                        color: Qt.rgba(settingsSection.sealCol.r, settingsSection.sealCol.g, settingsSection.sealCol.b, 0.28)
+                                        Text {
+                                            anchors.centerIn: parent; text: "10:10"
+                                            font.family: settingsSection.fontFam; font.pixelSize: 5; font.weight: Font.Bold
+                                            color: settingsSection.sealCol
+                                        }
+                                    }
+                                    Rectangle {
+                                        x: 25; y: 8; width: 10; height: 10; radius: 5
+                                        color: "transparent"; border.width: 2; border.color: settingsSection.sealCol
+                                    }
+                                    Rectangle {
+                                        x: 27; y: 20; width: 10; height: 10; radius: 5
+                                        color: "transparent"; border.width: 2
+                                        border.color: (settingsSection.themeRoot && settingsSection.themeRoot.color03) ? settingsSection.themeRoot.color03 : "#10b981"
+                                    }
+                                    Rectangle {
+                                        x: 18; y: 28; width: 9; height: 9; radius: 5
+                                        color: "transparent"; border.width: 2; border.color: settingsSection.sealCol
+                                    }
+                                }
+                            }
+                        }
+
+                        StyleOptionCard {
+                            title: "Analog Bold"
+                            subtitle: "Expressive chunky accent hour hand and sleek minute hand"
+                            badgeText: "Expressive"
+                            isSelected: settingsSection.currentWatchFaceStyle === "analog_bold"
+                            onCardClicked: settingsSection.setClockWatchFaceStyle("analog_bold")
+
+                            Item {
+                                anchors.centerIn: parent; width: 42; height: 42
+                                Canvas {
+                                    anchors.fill: parent
+                                    readonly property color sCol: settingsSection.sealCol
+                                    readonly property color iCol: settingsSection.inkCol
+                                    readonly property color pCol: settingsSection.paperCol
+                                    onSColChanged: requestPaint()
+                                    onIColChanged: requestPaint()
+                                    onPaint: {
+                                        var ctx = getContext("2d"); ctx.reset()
+                                        var cx = 21, cy = 21
+                                        ctx.beginPath(); ctx.arc(cx, cy, 20, 0, Math.PI * 2)
+                                        ctx.fillStyle = Qt.rgba(pCol.r, pCol.g, pCol.b, 0.85); ctx.fill()
+                                        ctx.strokeStyle = Qt.rgba(iCol.r, iCol.g, iCol.b, 0.16); ctx.lineWidth = 1; ctx.stroke()
+                                        // Chunky hour hand (10 o'clock)
+                                        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(13, 15)
+                                        ctx.strokeStyle = sCol; ctx.lineWidth = 5; ctx.lineCap = "round"; ctx.stroke()
+                                        // Minute hand (2 o'clock)
+                                        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(31, 13)
+                                        ctx.strokeStyle = iCol; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.stroke()
+                                    }
+                                }
+                            }
+                        }
+
+                        StyleOptionCard {
+                            title: "Analog Minimal"
+                            subtitle: "Classic thin hands, sweep second hand, and battery stat"
+                            badgeText: "Minimal"
+                            isSelected: settingsSection.currentWatchFaceStyle === "analog_minimal"
+                            onCardClicked: settingsSection.setClockWatchFaceStyle("analog_minimal")
+
+                            Item {
+                                anchors.centerIn: parent; width: 42; height: 42
+                                Canvas {
+                                    anchors.fill: parent
+                                    readonly property color sCol: settingsSection.sealCol
+                                    readonly property color iCol: settingsSection.inkCol
+                                    readonly property color pCol: settingsSection.paperCol
+                                    onSColChanged: requestPaint()
+                                    onIColChanged: requestPaint()
+                                    onPaint: {
+                                        var ctx = getContext("2d"); ctx.reset()
+                                        var cx = 21, cy = 21
+                                        ctx.beginPath(); ctx.arc(cx, cy, 20, 0, Math.PI * 2)
+                                        ctx.fillStyle = Qt.rgba(pCol.r, pCol.g, pCol.b, 0.85); ctx.fill()
+                                        ctx.strokeStyle = Qt.rgba(iCol.r, iCol.g, iCol.b, 0.16); ctx.lineWidth = 1; ctx.stroke()
+                                        // Hour hand
+                                        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(14, 16)
+                                        ctx.strokeStyle = iCol; ctx.lineWidth = 3.5; ctx.lineCap = "round"; ctx.stroke()
+                                        // Minute hand
+                                        ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(32, 12)
+                                        ctx.strokeStyle = iCol; ctx.lineWidth = 1.8; ctx.lineCap = "round"; ctx.stroke()
+                                        // Second hand
+                                        ctx.beginPath(); ctx.moveTo(24, 19); ctx.lineTo(10, 26)
+                                        ctx.strokeStyle = sCol; ctx.lineWidth = 1.2; ctx.lineCap = "round"; ctx.stroke()
+                                        // Bottom dot
+                                        ctx.beginPath(); ctx.arc(cx, 33, 1.8, 0, Math.PI * 2)
+                                        ctx.fillStyle = sCol; ctx.fill()
+                                    }
+                                }
+                            }
+                        }
+
+                        // ── Audio Visualizer Styles (with Live Previews) ──
+                        Text {
+                            text: "Audio Visualizer Style"
+                            font.family: settingsSection.fontFam
+                            font.pixelSize: 10
+                            font.weight: Font.DemiBold
+                            color: settingsSection.sealCol
+                            topPadding: 6
+                        }
+
+                        StyleOptionCard {
+                            title: "Radial Ticks"
+                            subtitle: "60-segment perimeter bars pulsing outward with audio"
+                            badgeText: "Radial"
+                            isSelected: !settingsSection.themeRoot || settingsSection.themeRoot.clockVisualizerStyle === "ticks"
+                            onCardClicked: settingsSection.setClockVisualizerStyle("ticks")
+
+                            Item {
+                                anchors.centerIn: parent; width: 42; height: 42
+                                Canvas {
+                                    anchors.fill: parent
+                                    readonly property color sCol: settingsSection.sealCol
+                                    readonly property color iCol: settingsSection.inkCol
+                                    onSColChanged: requestPaint()
+                                    onIColChanged: requestPaint()
+                                    onPaint: {
+                                        var ctx = getContext("2d"); ctx.reset()
+                                        var cx = 21, cy = 21, baseR = 13
+                                        var amps = [0.2, 0.6, 0.9, 0.5, 0.3, 0.8, 1.0, 0.4, 0.2, 0.7, 0.9, 0.5, 0.3, 0.6, 0.8, 0.3, 0.2, 0.5, 0.9, 0.6, 0.3, 0.7, 0.4, 0.2]
+                                        for (var i = 0; i < 24; i++) {
+                                            var a = (i / 24.0) * Math.PI * 2 - Math.PI / 2
+                                            var r1 = baseR
+                                            var r2 = baseR + 2 + amps[i] * 5.5
+                                            ctx.beginPath()
+                                            ctx.moveTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1)
+                                            ctx.lineTo(cx + Math.cos(a) * r2, cy + Math.sin(a) * r2)
+                                            ctx.strokeStyle = amps[i] > 0.55 ? sCol : Qt.rgba(iCol.r, iCol.g, iCol.b, 0.45)
+                                            ctx.lineWidth = 1.6; ctx.lineCap = "round"; ctx.stroke()
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        StyleOptionCard {
+                            title: "Waveform Ring"
+                            subtitle: "Smooth closed spline wave rippling around the dial"
+                            badgeText: "Smooth"
+                            isSelected: settingsSection.themeRoot && settingsSection.themeRoot.clockVisualizerStyle === "waveform"
+                            onCardClicked: settingsSection.setClockVisualizerStyle("waveform")
+
+                            Item {
+                                anchors.centerIn: parent; width: 42; height: 42
+                                Canvas {
+                                    anchors.fill: parent
+                                    readonly property color sCol: settingsSection.sealCol
+                                    onSColChanged: requestPaint()
+                                    onPaint: {
+                                        var ctx = getContext("2d"); ctx.reset()
+                                        var cx = 21, cy = 21, baseR = 14
+                                        var amps = [0.2, 0.8, 0.4, 0.9, 0.3, 0.7, 1.0, 0.3, 0.6, 0.8, 0.2, 0.7, 0.5, 0.9, 0.3, 0.6]
+                                        var pts = []
+                                        for (var i = 0; i < amps.length; i++) {
+                                            var a = (i / amps.length) * Math.PI * 2 - Math.PI / 2
+                                            var r = baseR + amps[i] * 5.5
+                                            pts.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r })
+                                        }
+                                        ctx.beginPath()
+                                        for (var p = 0; p < pts.length; p++) {
+                                            var p0 = pts[p], p1 = pts[(p + 1) % pts.length]
+                                            var mx = (p0.x + p1.x) / 2, my = (p0.y + p1.y) / 2
+                                            if (p === 0) ctx.moveTo((pts[pts.length - 1].x + p0.x) / 2, (pts[pts.length - 1].y + p0.y) / 2)
+                                            ctx.quadraticCurveTo(p0.x, p0.y, mx, my)
+                                        }
+                                        ctx.closePath()
+                                        ctx.fillStyle = Qt.rgba(sCol.r, sCol.g, sCol.b, 0.14); ctx.fill()
+                                        ctx.strokeStyle = sCol; ctx.lineWidth = 1.8; ctx.stroke()
+                                    }
+                                }
+                            }
+                        }
+
+                        StyleOptionCard {
+                            title: "Orbit Beads"
+                            subtitle: "Floating frequency particles orbiting the watch perimeter"
+                            badgeText: "Particles"
+                            isSelected: settingsSection.themeRoot && settingsSection.themeRoot.clockVisualizerStyle === "orbit"
+                            onCardClicked: settingsSection.setClockVisualizerStyle("orbit")
+
+                            Item {
+                                anchors.centerIn: parent; width: 42; height: 42
+                                Canvas {
+                                    anchors.fill: parent
+                                    readonly property color sCol: settingsSection.sealCol
+                                    readonly property color iCol: settingsSection.inkCol
+                                    onSColChanged: requestPaint()
+                                    onIColChanged: requestPaint()
+                                    onPaint: {
+                                        var ctx = getContext("2d"); ctx.reset()
+                                        var cx = 21, cy = 21, baseR = 14
+                                        var amps = [0.2, 0.8, 0.5, 0.9, 0.3, 0.7, 0.2, 0.9, 0.4, 0.7, 0.3, 0.8, 0.5, 0.9, 0.3, 0.6]
+                                        for (var i = 0; i < amps.length; i++) {
+                                            var a = (i / amps.length) * Math.PI * 2 - Math.PI / 2
+                                            var r = baseR + amps[i] * 5.0
+                                            ctx.beginPath()
+                                            ctx.arc(cx + Math.cos(a) * r, cy + Math.sin(a) * r, 1.1 + amps[i] * 1.4, 0, Math.PI * 2)
+                                            ctx.fillStyle = amps[i] > 0.5 ? sCol : Qt.rgba(iCol.r, iCol.g, iCol.b, 0.55)
+                                            ctx.fill()
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        StyleOptionCard {
+                            title: "Starweb Mesh"
+                            subtitle: "Polygonal constellation with harmonic cross-chords"
+                            badgeText: "Mesh"
+                            isSelected: settingsSection.themeRoot && (settingsSection.themeRoot.clockVisualizerStyle === "constellation" || settingsSection.themeRoot.clockVisualizerStyle === "aurora")
+                            onCardClicked: settingsSection.setClockVisualizerStyle("constellation")
+
+                            Item {
+                                anchors.centerIn: parent; width: 42; height: 42
+                                Canvas {
+                                    anchors.fill: parent
+                                    readonly property color sCol: settingsSection.sealCol
+                                    readonly property color c3Col: (settingsSection.themeRoot && settingsSection.themeRoot.color03) ? settingsSection.themeRoot.color03 : "#10b981"
+                                    onSColChanged: requestPaint()
+                                    onC3ColChanged: requestPaint()
+                                    onPaint: {
+                                        var ctx = getContext("2d"); ctx.reset()
+                                        var cx = 21, cy = 21, baseR = 13
+                                        var amps = [0.4, 0.9, 0.3, 0.8, 0.5, 0.9, 0.2, 0.7, 0.4, 0.8]
+                                        var nodes = []
+                                        for (var i = 0; i < amps.length; i++) {
+                                            var a = (i / amps.length) * Math.PI * 2 - Math.PI / 2
+                                            var r = baseR + amps[i] * 5.5
+                                            nodes.push({ x: cx + Math.cos(a) * r, y: cy + Math.sin(a) * r, amp: amps[i] })
+                                        }
+                                        ctx.beginPath()
+                                        for (var j = 0; j < nodes.length; j++) {
+                                            if (j === 0) ctx.moveTo(nodes[j].x, nodes[j].y)
+                                            else ctx.lineTo(nodes[j].x, nodes[j].y)
+                                        }
+                                        ctx.closePath(); ctx.strokeStyle = Qt.rgba(sCol.r, sCol.g, sCol.b, 0.65); ctx.lineWidth = 1.2; ctx.stroke()
+                                        for (var k = 0; k < nodes.length; k++) {
+                                            if (nodes[k].amp < 0.6) continue
+                                            var nxt = nodes[(k + 3) % nodes.length]
+                                            ctx.beginPath(); ctx.moveTo(nodes[k].x, nodes[k].y); ctx.lineTo(nxt.x, nxt.y)
+                                            ctx.strokeStyle = Qt.rgba(c3Col.r, c3Col.g, c3Col.b, 0.6); ctx.lineWidth = 1.0; ctx.stroke()
+                                        }
+                                        for (var v = 0; v < nodes.length; v++) {
+                                            ctx.beginPath(); ctx.arc(nodes[v].x, nodes[v].y, 1.5, 0, Math.PI * 2)
+                                            ctx.fillStyle = sCol; ctx.fill()
+                                        }
                                     }
                                 }
                             }

@@ -298,7 +298,8 @@ function buildSaveWidgetsLine(theme) {
          + theme.tileShape1x1 + " "                                  // +48 1x1 tile shape
          + theme.tileShape1x2 + " "                                  // +49 1x2 tile shape
          + theme.tileShape2x2 + " "                                  // +50 2x2 tile shape
-         + theme.clockVisualizerStyle                                // +51 clock audio visualizer style
+         + theme.clockVisualizerStyle + " "                          // +51 clock audio visualizer style
+         + theme.clockWatchFaceStyle                                 // +52 clock watch face style
 }
 
 function parseLoadedWidgets(theme, rawText) {
@@ -428,6 +429,11 @@ function parseLoadedWidgets(theme, rawText) {
                 theme.clockVisualizerStyle = cvs
             else if (cvs === "aurora")
                 theme.clockVisualizerStyle = "constellation"
+        }
+        if (parts.length > wsField + 52) {
+            var wfs = parts[wsField + 52]
+            if (wfs === "chronometer" || wfs === "complications" || wfs === "analog_bold" || wfs === "analog_minimal")
+                theme.clockWatchFaceStyle = wfs
         }
     }
     theme._widgetsLoaded = true

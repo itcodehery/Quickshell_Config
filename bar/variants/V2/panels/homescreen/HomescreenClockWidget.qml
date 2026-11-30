@@ -100,6 +100,15 @@ Item {
     readonly property real batteryPct: (root && typeof root.batteryPercent === "number") ? Math.max(0, Math.min(100, root.batteryPercent)) : 100
     readonly property int cpuTempVal: dashboardContent.cpuTemp
     readonly property int notifCount: (root && root.unreadNotifCount) ? root.unreadNotifCount : 0
+    readonly property string watchFaceStyle: (root && root.clockWatchFaceStyle) ? root.clockWatchFaceStyle : "chronometer"
+    readonly property string tempDisplayStr: {
+        var c = cpuTempVal
+        if (root && root.weatherImperial) return Math.round(c * 9 / 5 + 32) + "°"
+        return c + "°"
+    }
+    readonly property real tempProgress: Math.max(0.0, Math.min(1.0, (cpuTempVal - 25) / 65.0))
+    readonly property int timeHours24: currentTime.getHours()
+    readonly property int timeMinutesInt: currentTime.getMinutes()
 
     // Circular Watch Dial (borderless)
     Rectangle {
@@ -287,54 +296,388 @@ Item {
             }
         }
 
-        // Top Complication: Date
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            y: Math.round(watchDial.height * 0.13) - (1.0 - timeDateWidget.dateProgress) * 6
-            opacity: timeDateWidget.dateProgress
-            text: Qt.formatDate(timeDateWidget.currentTime, "ddd · MMM d").toUpperCase()
-            color: Qt.rgba(inkCol.r, inkCol.g, inkCol.b, 0.65)
-            font.family: "Google Sans"
-            font.pixelSize: 10
-            font.weight: Font.Bold
-            font.letterSpacing: 1.5
+        // ═════════════════════════════════════════════════════════════════
+        // ── FACE 1: CHRONOMETER (Default centered time pill + date/day%) ─
+        // ═════════════════════════════════════════════════════════════════
+        Item {
+            anchors.fill: parent
+            visible: timeDateWidget.watchFaceStyle === "chronometer"
+
+            // Top Complication: Date
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                y: Math.round(watchDial.height * 0.13) - (1.0 - timeDateWidget.dateProgress) * 6
+                opacity: timeDateWidget.dateProgress
+                text: Qt.formatDate(timeDateWidget.currentTime, "ddd · MMM d").toUpperCase()
+                color: Qt.rgba(inkCol.r, inkCol.g, inkCol.b, 0.65)
+                font.family: "Google Sans"
+                font.pixelSize: 10
+                font.weight: Font.Bold
+                font.letterSpacing: 1.5
+            }
+
+            // Central 10:10 Time Pill (borderless, Bigger font, clickable -> opens calendar)
+            Rectangle {
+                id: timePill
+                anchors.centerIn: parent
+                width: Math.round(watchDial.width * 0.60)
+                height: Math.round(watchDial.width * 0.25)
+                radius: height / 2
+                color: timePillMa.containsMouse
+                    ? Qt.rgba(sealCol.r, sealCol.g, sealCol.b, isLight ? 0.28 : 0.24)
+                    : Qt.rgba(sealCol.r, sealCol.g, sealCol.b, isLight ? 0.18 : 0.14)
+                border.width: 0
+                scale: (0.55 + 0.45 * timeDateWidget.pillProgress) * (timePillMa.pressed ? 0.95 : (timePillMa.containsMouse ? 1.03 : 1.0))
+                opacity: Math.max(0.0, Math.min(1.0, timeDateWidget.pillProgress * 1.4))
+
+                Behavior on color { ColorAnimation { duration: 150 } }
+                Behavior on scale { SpringAnimation { spring: Motion.spatialFastSpring; damping: Motion.spatialFastDamping; epsilon: 0.005 } }
+
+                Text {
+                    anchors.centerIn: parent
+                    anchors.verticalCenterOffset: 3 + (1.0 - timeDateWidget.pillTextProgress) * 6
+                    verticalAlignment: Text.AlignVCenter
+                    text: timeDateWidget.timeHours + ":" + timeDateWidget.timeMinutes
+                    color: isLight ? inkCol : sealCol
+                    opacity: timeDateWidget.pillTextProgress
+                    scale: 0.85 + 0.15 * timeDateWidget.pillTextProgress
+                    font.family: (biggerFont && biggerFont.status === FontLoader.Ready) ? biggerFont.name : "Google Sans"
+                    font.pixelSize: Math.max(34, Math.round(watchDial.width * 0.17))
+                    font.weight: Font.Bold
+                    font.letterSpacing: 1
+                }
+
+                MouseArea {
+                    id: timePillMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (timeDateWidget.dashboardContent) {
+                            timeDateWidget.dashboardContent.activeDetailView = "calendar"
+                        }
+                    }
+                }
+            }
+
+            // Bottom Complication: Live Day Progress %
+            Text {
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: Math.round(watchDial.height * 0.12) - (1.0 - timeDateWidget.dayPctProgress) * 6
+                opacity: timeDateWidget.dayPctProgress
+                text: Math.round(timeDateWidget.dayProgress * 100) + "% OF DAY"
+                color: Qt.rgba(inkCol.r, inkCol.g, inkCol.b, 0.50)
+                font.family: "Google Sans"
+                font.pixelSize: 9
+                font.weight: Font.Bold
+                font.letterSpacing: 1.4
+            }
         }
 
-        // Central 10:10 Time Pill (borderless, Bigger font, clickable -> opens calendar)
-        Rectangle {
-            id: timePill
-            anchors.centerIn: parent
-            width: Math.round(watchDial.width * 0.60)
-            height: Math.round(watchDial.width * 0.25)
-            radius: height / 2
-            color: timePillMa.containsMouse
-                ? Qt.rgba(sealCol.r, sealCol.g, sealCol.b, isLight ? 0.28 : 0.24)
-                : Qt.rgba(sealCol.r, sealCol.g, sealCol.b, isLight ? 0.18 : 0.14)
-            border.width: 0
-            scale: (0.55 + 0.45 * timeDateWidget.pillProgress) * (timePillMa.pressed ? 0.95 : (timePillMa.containsMouse ? 1.03 : 1.0))
-            opacity: Math.max(0.0, Math.min(1.0, timeDateWidget.pillProgress * 1.4))
+        // ═════════════════════════════════════════════════════════════════
+        // ── FACE 2: COMPLICATIONS / TELEMETRY RINGS (Pixel Watch Style) ───
+        // ═════════════════════════════════════════════════════════════════
+        Item {
+            anchors.fill: parent
+            visible: timeDateWidget.watchFaceStyle === "complications"
+            opacity: timeDateWidget.pillProgress
 
-            Behavior on color { ColorAnimation { duration: 150 } }
-            Behavior on scale { SpringAnimation { spring: Motion.spatialFastSpring; damping: Motion.spatialFastDamping; epsilon: 0.005 } }
+            // Outer curved telemetry arc segments
+            Canvas {
+                id: compPerimeterCanvas
+                anchors.fill: parent
+                readonly property real battP: timeDateWidget.batteryPct / 100.0
+                readonly property real dayP: timeDateWidget.dayProgress
+                readonly property real tempP: timeDateWidget.tempProgress
+                readonly property color sCol: timeDateWidget.sealCol
+                readonly property color iCol: timeDateWidget.inkCol
+                readonly property color c3Col: timeDateWidget.color03Col
+                onBattPChanged: requestPaint()
+                onDayPChanged: requestPaint()
+                onTempPChanged: requestPaint()
+                onSColChanged: requestPaint()
+                onIColChanged: requestPaint()
+                onPaint: {
+                    if (width <= 40 || height <= 40) return
+                    var ctx = getContext("2d")
+                    ctx.reset()
+                    var cx = width / 2
+                    var cy = height / 2
+                    var r = (width / 2) - 18
 
+                    function drawArcGauge(startDeg, spanDeg, frac, col) {
+                        var s = startDeg * Math.PI / 180
+                        var e = (startDeg + spanDeg) * Math.PI / 180
+                        var f = Math.max(0.04, Math.min(1.0, frac))
+                        var fe = (startDeg + spanDeg * f) * Math.PI / 180
+                        ctx.beginPath()
+                        ctx.arc(cx, cy, r, s, e)
+                        ctx.strokeStyle = Qt.rgba(iCol.r, iCol.g, iCol.b, 0.12)
+                        ctx.lineWidth = 3.5
+                        ctx.lineCap = "round"
+                        ctx.stroke()
+
+                        ctx.beginPath()
+                        ctx.arc(cx, cy, r, s, fe)
+                        ctx.strokeStyle = col
+                        ctx.lineWidth = 3.5
+                        ctx.lineCap = "round"
+                        ctx.stroke()
+                    }
+
+                    // Top-left: Day progress
+                    drawArcGauge(-155, 55, dayP, Qt.rgba(sCol.r, sCol.g, sCol.b, 0.85))
+                    // Top-right: Battery
+                    drawArcGauge(-80, 55, battP, Qt.rgba(c3Col.r, c3Col.g, c3Col.b, 0.90))
+                    // Bottom-right: Thermal
+                    drawArcGauge(25, 55, tempP, Qt.rgba(sCol.r, sCol.g, sCol.b, 0.75))
+                    // Bottom-left: Subtle accent arc
+                    drawArcGauge(115, 45, 0.7, Qt.rgba(iCol.r, iCol.g, iCol.b, 0.25))
+                }
+            }
+
+            // Left-center Time Pill
+            Rectangle {
+                id: compTimePill
+                x: Math.round(watchDial.width * 0.14)
+                anchors.verticalCenter: parent.verticalCenter
+                width: Math.round(watchDial.width * 0.44)
+                height: Math.round(watchDial.width * 0.21)
+                radius: height / 2
+                color: compTimeMa.containsMouse
+                    ? Qt.rgba(sealCol.r, sealCol.g, sealCol.b, 0.26)
+                    : Qt.rgba(sealCol.r, sealCol.g, sealCol.b, 0.16)
+                Behavior on color { ColorAnimation { duration: 150 } }
+
+                Text {
+                    anchors.centerIn: parent
+                    anchors.verticalCenterOffset: 2
+                    text: timeDateWidget.timeHours + ":" + timeDateWidget.timeMinutes
+                    color: isLight ? inkCol : sealCol
+                    font.family: (biggerFont && biggerFont.status === FontLoader.Ready) ? biggerFont.name : "Google Sans"
+                    font.pixelSize: Math.max(24, Math.round(watchDial.width * 0.13))
+                    font.weight: Font.Bold
+                }
+
+                MouseArea {
+                    id: compTimeMa
+                    anchors.fill: parent
+                    hoverEnabled: true
+                    cursorShape: Qt.PointingHandCursor
+                    onClicked: {
+                        if (timeDateWidget.dashboardContent) {
+                            timeDateWidget.dashboardContent.activeDetailView = "calendar"
+                        }
+                    }
+                }
+            }
+
+            // Top-left Date Label
             Text {
-                anchors.centerIn: parent
-                anchors.verticalCenterOffset: 3 + (1.0 - timeDateWidget.pillTextProgress) * 6
-                verticalAlignment: Text.AlignVCenter
-                text: timeDateWidget.timeHours + ":" + timeDateWidget.timeMinutes
-                color: isLight ? inkCol : sealCol
-                opacity: timeDateWidget.pillTextProgress
-                scale: 0.85 + 0.15 * timeDateWidget.pillTextProgress
-                font.family: (biggerFont && biggerFont.status === FontLoader.Ready) ? biggerFont.name : "Google Sans"
-                font.pixelSize: Math.max(34, Math.round(watchDial.width * 0.17))
+                x: Math.round(watchDial.width * 0.24)
+                y: Math.round(watchDial.height * 0.24)
+                text: Qt.formatDate(timeDateWidget.currentTime, "ddd d").toUpperCase()
+                color: Qt.rgba(inkCol.r, inkCol.g, inkCol.b, 0.72)
+                font.family: "Google Sans"
+                font.pixelSize: 10
                 font.weight: Font.Bold
-                font.letterSpacing: 1
+                font.letterSpacing: 1.0
+            }
+
+            // Top-right Complication Ring: Battery
+            Item {
+                x: Math.round(watchDial.width * 0.56)
+                y: Math.round(watchDial.height * 0.18)
+                width: Math.round(watchDial.width * 0.22)
+                height: width
+
+                Canvas {
+                    anchors.fill: parent
+                    readonly property real frac: timeDateWidget.batteryPct / 100.0
+                    readonly property color col: timeDateWidget.sealCol
+                    readonly property color bgCol: timeDateWidget.inkCol
+                    onFracChanged: requestPaint()
+                    onColChanged: requestPaint()
+                    onPaint: {
+                        var ctx = getContext("2d"); ctx.reset()
+                        var cx = width / 2, cy = height / 2, r = (width / 2) - 4
+                        ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI * 0.85, Math.PI * 0.85)
+                        ctx.strokeStyle = Qt.rgba(bgCol.r, bgCol.g, bgCol.b, 0.14); ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.stroke()
+                        ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI * 0.85, -Math.PI * 0.85 + Math.PI * 1.7 * Math.max(0.05, frac))
+                        ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.stroke()
+                    }
+                }
+                Column {
+                    anchors.centerIn: parent
+                    spacing: 0
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: Math.round(timeDateWidget.batteryPct) + "%"
+                        color: timeDateWidget.inkCol
+                        font.family: "Google Sans"; font.pixelSize: 10; font.weight: Font.Bold
+                    }
+                    IconText {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "bolt"
+                        color: timeDateWidget.sealCol
+                        font.pixelSize: 10
+                    }
+                }
+            }
+
+            // Mid-right Complication Ring: CPU Temp
+            Item {
+                x: Math.round(watchDial.width * 0.64)
+                y: Math.round(watchDial.height * 0.43)
+                width: Math.round(watchDial.width * 0.22)
+                height: width
+
+                Canvas {
+                    anchors.fill: parent
+                    readonly property real frac: timeDateWidget.tempProgress
+                    readonly property color col: timeDateWidget.color03Col
+                    readonly property color bgCol: timeDateWidget.inkCol
+                    onFracChanged: requestPaint()
+                    onColChanged: requestPaint()
+                    onPaint: {
+                        var ctx = getContext("2d"); ctx.reset()
+                        var cx = width / 2, cy = height / 2, r = (width / 2) - 4
+                        ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI * 0.85, Math.PI * 0.85)
+                        ctx.strokeStyle = Qt.rgba(bgCol.r, bgCol.g, bgCol.b, 0.14); ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.stroke()
+                        ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI * 0.85, -Math.PI * 0.85 + Math.PI * 1.7 * Math.max(0.05, frac))
+                        ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.stroke()
+                    }
+                }
+                Column {
+                    anchors.centerIn: parent
+                    spacing: 0
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: timeDateWidget.tempDisplayStr
+                        color: timeDateWidget.inkCol
+                        font.family: "Google Sans"; font.pixelSize: 10; font.weight: Font.Bold
+                    }
+                    IconText {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "thermostat"
+                        color: timeDateWidget.color03Col
+                        font.pixelSize: 10
+                    }
+                }
+            }
+
+            // Bottom Complication Ring: Day Progress
+            Item {
+                x: Math.round(watchDial.width * 0.44)
+                y: Math.round(watchDial.height * 0.64)
+                width: Math.round(watchDial.width * 0.22)
+                height: width
+
+                Canvas {
+                    anchors.fill: parent
+                    readonly property real frac: timeDateWidget.dayProgress
+                    readonly property color col: timeDateWidget.sealCol
+                    readonly property color bgCol: timeDateWidget.inkCol
+                    onFracChanged: requestPaint()
+                    onColChanged: requestPaint()
+                    onPaint: {
+                        var ctx = getContext("2d"); ctx.reset()
+                        var cx = width / 2, cy = height / 2, r = (width / 2) - 4
+                        ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI * 0.85, Math.PI * 0.85)
+                        ctx.strokeStyle = Qt.rgba(bgCol.r, bgCol.g, bgCol.b, 0.14); ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.stroke()
+                        ctx.beginPath(); ctx.arc(cx, cy, r, -Math.PI * 0.85, -Math.PI * 0.85 + Math.PI * 1.7 * Math.max(0.05, frac))
+                        ctx.strokeStyle = col; ctx.lineWidth = 3; ctx.lineCap = "round"; ctx.stroke()
+                    }
+                }
+                Column {
+                    anchors.centerIn: parent
+                    spacing: 0
+                    Text {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: Math.round(timeDateWidget.dayProgress * 100) + "%"
+                        color: timeDateWidget.inkCol
+                        font.family: "Google Sans"; font.pixelSize: 9; font.weight: Font.Bold
+                    }
+                    IconText {
+                        anchors.horizontalCenter: parent.horizontalCenter
+                        text: "schedule"
+                        color: timeDateWidget.sealCol
+                        font.pixelSize: 10
+                    }
+                }
+            }
+        }
+
+        // ═════════════════════════════════════════════════════════════════
+        // ── FACE 3: ANALOG BOLD (Expressive Chunky Hands) ─────────────────
+        // ═════════════════════════════════════════════════════════════════
+        Item {
+            anchors.fill: parent
+            visible: timeDateWidget.watchFaceStyle === "analog_bold"
+            opacity: timeDateWidget.pillProgress
+
+            Canvas {
+                anchors.fill: parent
+                readonly property int hr: timeDateWidget.timeHours24
+                readonly property int mn: timeDateWidget.timeMinutesInt
+                readonly property color sCol: timeDateWidget.sealCol
+                readonly property color iCol: timeDateWidget.inkCol
+                onHrChanged: requestPaint()
+                onMnChanged: requestPaint()
+                onSColChanged: requestPaint()
+                onIColChanged: requestPaint()
+                onPaint: {
+                    if (width <= 40 || height <= 40) return
+                    var ctx = getContext("2d")
+                    ctx.reset()
+                    var cx = width / 2
+                    var cy = height / 2
+                    var dialR = (width / 2) - 18
+
+                    // 12 subtle hour markers
+                    for (var i = 0; i < 12; i++) {
+                        var a = (i / 12.0) * Math.PI * 2 - Math.PI / 2
+                        var mx = cx + Math.cos(a) * (dialR - 6)
+                        var my = cy + Math.sin(a) * (dialR - 6)
+                        ctx.beginPath()
+                        ctx.arc(mx, my, (i % 3 === 0) ? 2.2 : 1.3, 0, Math.PI * 2)
+                        ctx.fillStyle = Qt.rgba(iCol.r, iCol.g, iCol.b, (i % 3 === 0) ? 0.40 : 0.18)
+                        ctx.fill()
+                    }
+
+                    // Hour hand (chunky rounded accent)
+                    var hAngle = (((hr % 12) + mn / 60.0) / 12.0) * Math.PI * 2 - Math.PI / 2
+                    var hLen = dialR * 0.52
+                    ctx.beginPath()
+                    ctx.moveTo(cx, cy)
+                    ctx.lineTo(cx + Math.cos(hAngle) * hLen, cy + Math.sin(hAngle) * hLen)
+                    ctx.strokeStyle = sCol
+                    ctx.lineWidth = Math.max(10, Math.round(width * 0.075))
+                    ctx.lineCap = "round"
+                    ctx.stroke()
+
+                    // Minute hand (sleek rounded ink)
+                    var mAngle = (mn / 60.0) * Math.PI * 2 - Math.PI / 2
+                    var mLen = dialR * 0.78
+                    ctx.beginPath()
+                    ctx.moveTo(cx, cy)
+                    ctx.lineTo(cx + Math.cos(mAngle) * mLen, cy + Math.sin(mAngle) * mLen)
+                    ctx.strokeStyle = iCol
+                    ctx.lineWidth = Math.max(6, Math.round(width * 0.042))
+                    ctx.lineCap = "round"
+                    ctx.stroke()
+
+                    // Center pivot dot
+                    ctx.beginPath()
+                    ctx.arc(cx, cy, 4, 0, Math.PI * 2)
+                    ctx.fillStyle = Qt.rgba(sCol.r, sCol.g, sCol.b, 0.95)
+                    ctx.fill()
+                }
             }
 
             MouseArea {
-                id: timePillMa
                 anchors.fill: parent
-                hoverEnabled: true
                 cursorShape: Qt.PointingHandCursor
                 onClicked: {
                     if (timeDateWidget.dashboardContent) {
@@ -344,18 +687,104 @@ Item {
             }
         }
 
-        // Bottom Complication: Live Day Progress %
-        Text {
-            anchors.horizontalCenter: parent.horizontalCenter
-            anchors.bottom: parent.bottom
-            anchors.bottomMargin: Math.round(watchDial.height * 0.12) - (1.0 - timeDateWidget.dayPctProgress) * 6
-            opacity: timeDateWidget.dayPctProgress
-            text: Math.round(timeDateWidget.dayProgress * 100) + "% OF DAY"
-            color: Qt.rgba(inkCol.r, inkCol.g, inkCol.b, 0.50)
-            font.family: "Google Sans"
-            font.pixelSize: 9
-            font.weight: Font.Bold
-            font.letterSpacing: 1.4
+        // ═════════════════════════════════════════════════════════════════
+        // ── FACE 4: ANALOG MINIMAL (Sleek Hands + Single Bottom Stat) ─────
+        // ═════════════════════════════════════════════════════════════════
+        Item {
+            anchors.fill: parent
+            visible: timeDateWidget.watchFaceStyle === "analog_minimal"
+            opacity: timeDateWidget.pillProgress
+
+            // Single minimal bottom complication
+            Column {
+                anchors.horizontalCenter: parent.horizontalCenter
+                anchors.bottom: parent.bottom
+                anchors.bottomMargin: Math.round(watchDial.height * 0.20)
+                spacing: 1
+
+                IconText {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: "bolt"
+                    color: timeDateWidget.sealCol
+                    font.pixelSize: 12
+                }
+                Text {
+                    anchors.horizontalCenter: parent.horizontalCenter
+                    text: Math.round(timeDateWidget.batteryPct) + "%"
+                    color: Qt.rgba(timeDateWidget.inkCol.r, timeDateWidget.inkCol.g, timeDateWidget.inkCol.b, 0.82)
+                    font.family: "Google Sans"
+                    font.pixelSize: 11
+                    font.weight: Font.Bold
+                }
+            }
+
+            Canvas {
+                anchors.fill: parent
+                readonly property int hr: timeDateWidget.timeHours24
+                readonly property int mn: timeDateWidget.timeMinutesInt
+                readonly property int sc: timeDateWidget.timeSeconds
+                readonly property color sCol: timeDateWidget.sealCol
+                readonly property color iCol: timeDateWidget.inkCol
+                onHrChanged: requestPaint()
+                onMnChanged: requestPaint()
+                onScChanged: requestPaint()
+                onSColChanged: requestPaint()
+                onIColChanged: requestPaint()
+                onPaint: {
+                    if (width <= 40 || height <= 40) return
+                    var ctx = getContext("2d")
+                    ctx.reset()
+                    var cx = width / 2
+                    var cy = height / 2
+                    var dialR = (width / 2) - 18
+
+                    // Hour hand
+                    var hAngle = (((hr % 12) + mn / 60.0) / 12.0) * Math.PI * 2 - Math.PI / 2
+                    ctx.beginPath()
+                    ctx.moveTo(cx, cy)
+                    ctx.lineTo(cx + Math.cos(hAngle) * (dialR * 0.50), cy + Math.sin(hAngle) * (dialR * 0.50))
+                    ctx.strokeStyle = iCol
+                    ctx.lineWidth = Math.max(8, Math.round(width * 0.055))
+                    ctx.lineCap = "round"
+                    ctx.stroke()
+
+                    // Minute hand
+                    var mAngle = ((mn + sc / 60.0) / 60.0) * Math.PI * 2 - Math.PI / 2
+                    ctx.beginPath()
+                    ctx.moveTo(cx, cy)
+                    ctx.lineTo(cx + Math.cos(mAngle) * (dialR * 0.78), cy + Math.sin(mAngle) * (dialR * 0.78))
+                    ctx.strokeStyle = iCol
+                    ctx.lineWidth = Math.max(3.5, Math.round(width * 0.022))
+                    ctx.lineCap = "round"
+                    ctx.stroke()
+
+                    // Hairline second hand with tail
+                    var sAngle = (sc / 60.0) * Math.PI * 2 - Math.PI / 2
+                    ctx.beginPath()
+                    ctx.moveTo(cx - Math.cos(sAngle) * (dialR * 0.16), cy - Math.sin(sAngle) * (dialR * 0.16))
+                    ctx.lineTo(cx + Math.cos(sAngle) * (dialR * 0.84), cy + Math.sin(sAngle) * (dialR * 0.84))
+                    ctx.strokeStyle = sCol
+                    ctx.lineWidth = 1.6
+                    ctx.lineCap = "round"
+                    ctx.stroke()
+
+                    // Center pivot
+                    ctx.beginPath()
+                    ctx.arc(cx, cy, 3.5, 0, Math.PI * 2)
+                    ctx.fillStyle = sCol
+                    ctx.fill()
+                }
+            }
+
+            MouseArea {
+                anchors.fill: parent
+                cursorShape: Qt.PointingHandCursor
+                onClicked: {
+                    if (timeDateWidget.dashboardContent) {
+                        timeDateWidget.dashboardContent.activeDetailView = "calendar"
+                    }
+                }
+            }
         }
     }
 }
