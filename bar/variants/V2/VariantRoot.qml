@@ -312,6 +312,8 @@ Item {
         }
     }
 
+    BootWallpaper { root: theme; screens: root.barScreens }
+
     MprisService { id: theMprisPanel; root: theme }
 
     // Dedicated blur-free Vignette edge gradient (separate namespace so Hyprland never blurs it)

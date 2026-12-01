@@ -1,6 +1,7 @@
 BatteryDetailSection 1.0 details/BatteryDetailSection.qml
 BluetoothDetailRightColumn 1.0 details/BluetoothDetailRightColumn.qml
 BluetoothDetailSection 1.0 details/BluetoothDetailSection.qml
+BootWallpaper 1.0 overlays/BootWallpaper.qml
 CalendarDetailMonthlyGrid 1.0 productivity/CalendarDetailMonthlyGrid.qml
 CalendarDetailNotesColumn 1.0 productivity/CalendarDetailNotesColumn.qml
 CalendarDetailSection 1.0 productivity/CalendarDetailSection.qml
