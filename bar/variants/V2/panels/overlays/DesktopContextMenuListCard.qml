@@ -272,10 +272,10 @@ Rectangle {
         }
 
         // ══════════════════════════════════════════════════════════════
-        // ── 2. AI ASSISTANTS DUO (Gemini + Claude) ───────────────────
+        // ── 2. SESSION TILES (Shutdown + Lock) ───────────────────────
         // ══════════════════════════════════════════════════════════════
-        Row {
-            id: aiRowBlock
+        Column {
+            id: sessionTilesCol
             property int staggerIndex: 1
             property bool isRevealed: listMenuCard.staggeredReveal > staggerIndex
             opacity: isRevealed ? 1 : 0
@@ -284,27 +284,42 @@ Rectangle {
             Behavior on scale { NumberAnimation { duration: 300; easing.type: Easing.OutBack; easing.overshoot: 1.5 } }
             property real yOffset: isRevealed ? 0 : -15
             Behavior on yOffset { NumberAnimation { duration: 300; easing.type: Easing.OutBack; easing.overshoot: 1.5 } }
-            transform: Translate { y: aiRowBlock.yOffset }
+            transform: Translate { y: sessionTilesCol.yOffset }
             transformOrigin: Item.Top
 
             width: parent.width
-            height: 38
             spacing: 8
 
             Repeater {
                 model: [
-                    { id: "gemini", name: "Gemini", brand: "#4285F4", url: "https://gemini.google.com", icon: Quickshell.env("HOME") + "/.config/quickshell/bar/assets/icons/gemini_final.svg" },
-                    { id: "claude", name: "Claude", brand: "#D97757", url: "https://claude.ai", icon: Quickshell.env("HOME") + "/.config/quickshell/bar/assets/icons/claude.svg" }
+                    {
+                        id: "shutdown",
+                        name: "Set Me On Fire",
+                        icon: "local_fire_department",
+                        hoverBg: Qt.rgba(0.94, 0.27, 0.27, 0.16),
+                        hoverIcon: "#f97316",
+                        cmd: ["systemctl", "poweroff"]
+                    },
+                    {
+                        id: "lock",
+                        name: "Lock Me In The Basement",
+                        icon: "lock",
+                        hoverBg: Qt.rgba(0.38, 0.65, 0.98, 0.16),
+                        hoverIcon: "#60a5fa",
+                        cmd: ["bash", "-c", "$HOME/.config/quickshell/bin/qs-lock 2>/dev/null || $HOME/.config/hypr/scripts/custom-lock.sh 2>/dev/null || loginctl lock-session"]
+                    }
                 ]
                 delegate: Rectangle {
-                    id: aiBtn
+                    id: sessionTile
                     required property var modelData
-                    width: Math.floor((parent.width - 8) / 2)
+                    width: parent.width
                     height: 38
-                    radius: aiBtnMa.pressed ? 12 : (aiBtnMa.containsMouse ? 14 : 18)
+                    radius: tileMa.pressed ? 12 : (tileMa.containsMouse ? 14 : 18)
                     border.width: 0
                     antialiasing: true
-                    color: Qt.rgba(listMenuCard.inkCol.r, listMenuCard.inkCol.g, listMenuCard.inkCol.b, aiBtnMa.containsMouse ? 0.12 : 0.055)
+                    color: tileMa.containsMouse
+                        ? sessionTile.modelData.hoverBg
+                        : Qt.rgba(listMenuCard.inkCol.r, listMenuCard.inkCol.g, listMenuCard.inkCol.b, 0.055)
                     Behavior on radius { SpringAnimation { spring: Motion.spatialFastSpring; damping: Motion.spatialFastDamping; epsilon: 0.1 } }
                     Behavior on color { ColorAnimation { duration: 150 } }
 
@@ -314,21 +329,17 @@ Rectangle {
                         anchors.centerIn: parent
                         spacing: 8
 
-                        Image {
+                        IconText {
                             anchors.verticalCenter: parent.verticalCenter
-                            width: 15; height: 15
-                            fillMode: Image.PreserveAspectFit
-                            source: aiBtn.modelData.icon
-                            layer.enabled: true
-                            layer.effect: MultiEffect {
-                                colorization: 1.0
-                                colorizationColor: aiBtnMa.containsMouse ? aiBtn.modelData.brand : listMenuCard.inkCol
-                            }
+                            text: sessionTile.modelData.icon
+                            color: tileMa.containsMouse ? sessionTile.modelData.hoverIcon : listMenuCard.inkCol
+                            font.pixelSize: 16
+                            Behavior on color { ColorAnimation { duration: 150 } }
                         }
 
                         Text {
                             anchors.verticalCenter: parent.verticalCenter
-                            text: aiBtn.modelData.name
+                            text: sessionTile.modelData.name
                             color: listMenuCard.inkCol
                             font.family: listMenuCard.barFontFam
                             font.pixelSize: 12
@@ -337,13 +348,13 @@ Rectangle {
                     }
 
                     MouseArea {
-                        id: aiBtnMa
+                        id: tileMa
                         anchors.fill: parent
                         hoverEnabled: true
                         cursorShape: Qt.PointingHandCursor
                         onClicked: {
                             desktopMenu.menuVisible = false
-                            Quickshell.execDetached(["xdg-open", aiBtn.modelData.url])
+                            Quickshell.execDetached(sessionTile.modelData.cmd)
                         }
                     }
                 }
