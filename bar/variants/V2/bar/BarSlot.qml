@@ -1,7 +1,6 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// V2 BarSlot — V1's complete widget/panel behavior on one selectable bar shell.
-// The surface spans the full output width at a compact 33px visible height;
-// a single screen-facing border and shadow replace the rounded section islands.
+// V2 BarSlot — Cardless Edge bar completely decoupled from the dashboard.
+// Full-width transparent edge surface with left, centered, and right regions.
 // ─────────────────────────────────────────────────────────────────────────────
 import QtQuick
 import ".."
@@ -23,74 +22,23 @@ PanelWindow {
     required property var root
     required property var mprisPanel
     readonly property string screenName: barSlot.screen ? barSlot.screen.name : ""
-    readonly property int shellOuterMargin: 5
+    readonly property int shellOuterMargin: 0
 
-    readonly property bool isDashboardTargetScreen: !barSlot.root.activePopupScreenName || barSlot.root.isActivePopupScreenName(barSlot.screenName)
-    readonly property bool isDashboardActive: barSlot.root.dashboardExpanded && isDashboardTargetScreen
-    readonly property bool isPowerPeekActive: !isDashboardActive && Boolean(barSlot.root && barSlot.root.powerPeekActive) && isDashboardTargetScreen
-    property bool isDashboardClosing: false
-    property bool dashboardEverActivated: false
+    readonly property bool isPowerPeekActive: Boolean(barSlot.root && barSlot.root.powerPeekActive)
+        && (!barSlot.root.activePopupScreenName || barSlot.root.isActivePopupScreenName(barSlot.screenName))
 
-    readonly property bool isPickerDetail: barSlot.root.dashboardDetail === "theme" || barSlot.root.dashboardDetail === "wallpaper"
-    readonly property bool isSubPageOpen: barSlot.root.dashboardDetail !== "" && barSlot.root.dashboardDetail !== "workspaces"
-    readonly property bool isHomescreenMediaShown: isDashboardActive && !isSubPageOpen && Boolean(expandedDashboardContainer && (expandedDashboardContainer.isMediaShown || expandedDashboardContainer.isPomodoroShown))
-    readonly property bool isHomescreenMediaExpanded: isHomescreenMediaShown && Boolean(expandedDashboardContainer && (expandedDashboardContainer.isMediaExpanded || expandedDashboardContainer.isPomodoroExpanded))
-    readonly property real dashboardCardBaseHeight: 376
-    readonly property real dashboardMediaExtraHeight: isHomescreenMediaShown ? (isHomescreenMediaExpanded ? 140 : 88) : 0
-    readonly property real dashboardExpandedWidth: Math.min(
-        barSlot.isSubPageOpen
-            ? ((barSlot.isPickerDetail ? 900 : 840) + 76)
-            : 900,
-        barSlot.width - 40
-    )
-    readonly property real dashboardExpandedHeight: Math.min(
-        barSlot.height - 48,
-        (barSlot.isPickerDetail || barSlot.isSubPageOpen)
-            ? 440
-            : (dashboardCardBaseHeight + dashboardMediaExtraHeight)
-    )
-
-    readonly property real dashboardTopRadius: 12
-    readonly property real dashboardBottomRadius: 28
-
-    readonly property var islandNotifPeekItem: island ? island.islandNotifPeekItem : null
-    readonly property int notifStackCount: (island && island.notifPeekStack) ? island.notifPeekStack.length : 0
-    readonly property int notifStackVisualHeight: (island && island.notifPeekActive && notifStackCount > 0) ? (notifStackCount * 36 + (notifStackCount - 1) * 6 + 6) : 0
-    readonly property int notifMainHeight: (island && island.notifPeekActive && typeof islandNotifPeekItem !== "undefined" && islandNotifPeekItem)
-        ? (island.notifPeekBody !== "" ? Math.min(94, Math.max(70, islandNotifPeekItem.desiredCardHeight)) : 46)
-        : barSlot.root.v2BarHeight
-    readonly property int notifTargetHeight: notifMainHeight
     readonly property int chargingTargetHeight: barSlot.root.v2BarHeight
-    readonly property int shellVisibleHeight: isDashboardActive
-        ? Math.round(dashboardExpandedHeight)
-        : (island && island.powerPeekProgress > 0
-            ? Math.round(barSlot.root.v2BarHeight + (192 - barSlot.root.v2BarHeight) * island.powerPeekProgress)
-            : (island && island.chargingProgress > 0
-                ? Math.round(barSlot.root.v2BarHeight + (chargingTargetHeight - barSlot.root.v2BarHeight) * island.chargingProgress)
-                : (island && island.notifPeekActive
-                    ? Math.round(barSlot.root.v2BarHeight + (notifTargetHeight - barSlot.root.v2BarHeight) * island.notifPeekProgress)
-                    : barSlot.root.v2BarHeight)))
-    readonly property int shellRadius: isDashboardActive
-        ? 28
-        : ((island && island.powerPeekProgress > 0)
-            ? 24
-            : ((island && island.notifPeekActive && island.notifPeekBody !== "")
-                ? 20
-                : Math.round(shellVisibleHeight / 2)))
-    readonly property real notchSlantExtra: (!isDashboardActive && barSlot.root.isBarNotch) ? 44 : 0
-    readonly property real shellTargetWidth: isDashboardActive
-        ? dashboardExpandedWidth
-        : Math.max(80,
-            Math.min(barSlot.width - 2 * shellOuterMargin,
-                island.collapsedIslandWidth + notchSlantExtra))
+    readonly property int shellVisibleHeight: (island && island.powerPeekProgress > 0)
+        ? Math.round(barSlot.root.v2BarHeight + (192 - barSlot.root.v2BarHeight) * island.powerPeekProgress)
+        : barSlot.root.v2BarHeight
+    readonly property int shellRadius: (island && island.powerPeekProgress > 0) ? 24 : 0
+    readonly property real shellTargetWidth: barSlot.width
 
     visible: !barSlot.root.barHidden
     color: "transparent"
     // ALWAYS screen-tall → window never resizes → NO compositor resize animation.
     // Reserve the visible bar strip; the mask limits the INPUT region to the bar
     // strip when locked (clicks below pass through), full screen when unlocked (drag).
-    // anchored to left+right always; top OR bottom by barPosition (exclusiveZone
-    // reserves space on whichever edge is anchored → no extra logic needed)
     anchors {
         left: true; right: true
         top:    barSlot.root.barPosition === "top"
@@ -98,30 +46,30 @@ PanelWindow {
     }
     implicitHeight: barSlot.screen ? barSlot.screen.height : 1440
     exclusionMode: ExclusionMode.Normal
-    exclusiveZone: effectivelyHidden ? 1 : (barSlot.root.isBarNotch ? barSlot.root.v2BarHeight : (barSlot.root.v2BarHeight + 8))
+    exclusiveZone: effectivelyHidden ? 1 : (barSlot.root.v2BarHeight + 4)
 
     // Auto-hide was removed; the bar is always shown.
     readonly property bool effectivelyHidden: false
 
-    readonly property int barEdgeOffset: barSlot.root.isBarNotch ? 0 : 4
+    readonly property int barEdgeOffset: 2
 
     mask: Region {
-        x: (barSlot.root.barUnlocked || barSlot.isDashboardActive || barSlot.isPowerPeekActive) ? 0
+        x: (barSlot.root.barUnlocked || barSlot.isPowerPeekActive) ? 0
            : Math.round(continuousBarSurface.x)
-        y: (barSlot.root.barUnlocked || barSlot.isDashboardActive || barSlot.isPowerPeekActive) ? 0
+        y: (barSlot.root.barUnlocked || barSlot.isPowerPeekActive) ? 0
            : barSlot.effectivelyHidden
                ? (barSlot.root.barPosition === "bottom" ? barSlot.height - 1 : 0)
                : (barSlot.root.barPosition === "bottom"
-                   ? (barSlot.height - Math.round(continuousBarSurface.height) - barSlot.barEdgeOffset - barSlot.notifStackVisualHeight)
+                   ? (barSlot.height - Math.round(continuousBarSurface.height) - barSlot.barEdgeOffset)
                    : barSlot.barEdgeOffset)
-        width: (barSlot.root.barUnlocked || barSlot.isDashboardActive || barSlot.isPowerPeekActive) ? barSlot.width
+        width: (barSlot.root.barUnlocked || barSlot.isPowerPeekActive) ? barSlot.width
            : Math.round(continuousBarSurface.width)
-        height: (barSlot.root.barUnlocked || barSlot.isDashboardActive || barSlot.isPowerPeekActive) ? barSlot.height
+        height: (barSlot.root.barUnlocked || barSlot.isPowerPeekActive) ? barSlot.height
            : barSlot.effectivelyHidden ? 1
-           : (Math.round(continuousBarSurface.height) + barSlot.notifStackVisualHeight)
+           : Math.round(continuousBarSurface.height)
     }
-    // grab keyboard while unlocked, dashboard is expanded, or power peek is active
-    WlrLayershell.keyboardFocus: (barSlot.root.barUnlocked || barSlot.isDashboardActive || barSlot.isPowerPeekActive) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
+    // grab keyboard while unlocked or power peek is active
+    WlrLayershell.keyboardFocus: (barSlot.root.barUnlocked || barSlot.isPowerPeekActive) ? WlrKeyboardFocus.Exclusive : WlrKeyboardFocus.None
 
     HoverHandler {
         id: slotHover
@@ -173,13 +121,13 @@ PanelWindow {
         return s.charAt(0).toUpperCase() + s.slice(1)
     }
 
-    // One uninterrupted surface across the output. On the default top edge the
-    // border is literally the bottom border requested for V2; the optional V1
-    // bottom placement mirrors it so the shadow still opens toward the desktop.
-    Rectangle {
+    // Cardless edge bar container: full-width transparent strip.
+    // When an active overlay (OSD, dictation, charging, powerPeek) is shown,
+    // a centered pill surface appears behind that overlay.
+    Item {
         id: continuousBarSurface
-        x: Math.round((barSlot.width - width) / 2)
-        readonly property int islandMargin: barSlot.root.isBarNotch ? 0 : 4
+        x: 0
+        readonly property int islandMargin: barSlot.barEdgeOffset
         property string lastBarPos: barSlot.root.barPosition
         property bool barPosTransitioning: false
         Timer {
@@ -205,211 +153,43 @@ PanelWindow {
             }
         }
         width: barSlot.shellTargetWidth
-        Behavior on width {
-            NumberAnimation {
-                duration: barSlot.isDashboardActive ? 240 : 200
-                easing.type: barSlot.isDashboardActive ? Easing.OutBack : Easing.OutCubic
-                easing.overshoot: 1.08
-            }
-        }
         height: barSlot.shellVisibleHeight
         Behavior on height {
             NumberAnimation {
-                duration: barSlot.isDashboardActive ? 240 : 200
-                easing.type: barSlot.isDashboardActive ? Easing.OutBack : Easing.OutCubic
-                easing.overshoot: 1.08
+                duration: 200
+                easing.type: Easing.OutCubic
             }
         }
-        radius: barSlot.shellRadius
-        Behavior on radius { NumberAnimation { duration: barSlot.isDashboardActive ? 220 : 160; easing.type: Easing.OutCubic } }
-        color: "transparent"
-        z: (barSlot.isDashboardActive || barSlot.isDashboardClosing) ? 20 : 0
+        z: 0
 
-        readonly property real targetTopCornerRadius: barSlot.isDashboardActive ? barSlot.dashboardTopRadius : (
-            barSlot.root.isBarNotch
-                ? (barSlot.root.barPosition === "bottom" ? radius : 0)
-                : radius
-        )
-        readonly property real targetBottomCornerRadius: barSlot.isDashboardActive ? barSlot.dashboardBottomRadius : (
-            barSlot.root.isBarNotch
-                ? (barSlot.root.barPosition === "bottom" ? 0 : radius)
-                : radius
-        )
-
-        property real topCornerRadius: targetTopCornerRadius
-        Behavior on topCornerRadius { NumberAnimation { duration: barSlot.isDashboardActive ? 220 : 160; easing.type: Easing.OutCubic } }
-
-        property real bottomCornerRadius: targetBottomCornerRadius
-        Behavior on bottomCornerRadius { NumberAnimation { duration: barSlot.isDashboardActive ? 220 : 160; easing.type: Easing.OutCubic } }
-
-        Shape {
-            id: islandSurfaceBorder
-            anchors.fill: parent
-            visible: false
-            antialiasing: true
-            preferredRendererType: Shape.CurveRenderer
-            z: 15
-
-            readonly property real topR: continuousBarSurface.topCornerRadius
-            readonly property real botR: continuousBarSurface.bottomCornerRadius
-            readonly property real w: width
-            readonly property real h: height
-
-            ShapePath {
-                strokeColor: barSlot.root.islandBorder
-                strokeWidth: 1
-                fillColor: "transparent"
-                capStyle: ShapePath.RoundCap
-                joinStyle: ShapePath.RoundJoin
-
-                startX: (islandSurfaceBorder.topR === 0 && barSlot.root.barPosition === "top")
-                    ? (islandSurfaceBorder.w - 0.5)
-                    : islandSurfaceBorder.topR
-                startY: (islandSurfaceBorder.topR === 0 && barSlot.root.barPosition === "top")
-                    ? 0
-                    : 0.5
-                PathLine {
-                    x: islandSurfaceBorder.w - islandSurfaceBorder.topR
-                    y: (islandSurfaceBorder.topR === 0 && barSlot.root.barPosition === "top") ? 0 : 0.5
-                }
-                PathQuad {
-                    x: islandSurfaceBorder.w - 0.5; y: Math.max(0.5, islandSurfaceBorder.topR)
-                    controlX: islandSurfaceBorder.w - 0.5; controlY: 0.5
-                }
-                PathLine {
-                    x: islandSurfaceBorder.w - 0.5
-                    y: islandSurfaceBorder.h - islandSurfaceBorder.botR
-                }
-                PathQuad {
-                    x: islandSurfaceBorder.w - islandSurfaceBorder.botR
-                    y: islandSurfaceBorder.h - 0.5
-                    controlX: islandSurfaceBorder.w - 0.5; controlY: islandSurfaceBorder.h - 0.5
-                }
-                PathLine { x: islandSurfaceBorder.botR; y: islandSurfaceBorder.h - 0.5 }
-                PathQuad {
-                    x: 0.5; y: islandSurfaceBorder.h - islandSurfaceBorder.botR
-                    controlX: 0.5; controlY: islandSurfaceBorder.h - 0.5
-                }
-                PathLine { x: 0.5; y: Math.max(0.5, islandSurfaceBorder.topR) }
-                PathQuad {
-                    x: islandSurfaceBorder.topR; y: 0.5
-                    controlX: 0.5; controlY: 0.5
-                }
-            }
-        }
-
-        // The panel indentation is part of the filled silhouette, not merely a
-        // border drawn over a rectangle. This keeps its interior genuinely cut
-        // out and mirrors the same negative-space geometry at the bottom edge.
-        Shape {
-            id: surfaceFill
+        // Centered pill backdrop only when an overlay (OSD / dictation / charging / powerPeek) is active
+        Rectangle {
+            id: overlaySurfacePill
+            anchors.horizontalCenter: parent.horizontalCenter
             anchors.top: parent.top
-            anchors.left: parent.left
-            anchors.right: parent.right
-            height: barSlot.isHomescreenMediaShown
-                ? Math.min(parent.height, barSlot.dashboardCardBaseHeight)
-                : parent.height
-            antialiasing: true
-            preferredRendererType: Shape.CurveRenderer
-
-            readonly property bool useSlantNotch: !barSlot.isDashboardActive && barSlot.root.isBarNotch
-            readonly property bool isBottomNotch: useSlantNotch && barSlot.root.barPosition === "bottom"
-            readonly property real ear: 24
-            readonly property real topR: continuousBarSurface.topCornerRadius
-            readonly property real botR: continuousBarSurface.bottomCornerRadius
-            readonly property real w: width
-            readonly property real h: height
-
-            readonly property bool hideSurfaceForVignette: barSlot.root.isBarVignette
-                && !barSlot.isDashboardActive
-                && !barSlot.isPowerPeekActive
-                && !(island && (island.osdActive || island.notifPeekActive || island.dictationActive || island.chargingActive))
-            readonly property color activeSurfaceColor: hideSurfaceForVignette
-                ? "transparent"
-                : (barSlot.isSubPageOpen ? barSlot.root.sidebarBg : barSlot.root.barBg)
-
-            // Rounded-rect path (Pill Mode & Dashboard)
-            ShapePath {
-                strokeColor: "transparent"
-                fillColor: surfaceFill.useSlantNotch
-                    ? "transparent"
-                    : surfaceFill.activeSurfaceColor
-                startX: surfaceFill.topR
-                startY: 0
-                PathLine { x: surfaceFill.w - surfaceFill.topR; y: 0 }
-                PathQuad { x: surfaceFill.w; y: surfaceFill.topR; controlX: surfaceFill.w; controlY: 0 }
-                PathLine { x: surfaceFill.w; y: surfaceFill.h - surfaceFill.botR }
-                PathQuad { x: surfaceFill.w - surfaceFill.botR; y: surfaceFill.h; controlX: surfaceFill.w; controlY: surfaceFill.h }
-                PathLine { x: surfaceFill.botR; y: surfaceFill.h }
-                PathQuad { x: 0; y: surfaceFill.h - surfaceFill.botR; controlX: 0; controlY: surfaceFill.h }
-                PathLine { x: 0; y: surfaceFill.topR }
-                PathQuad { x: surfaceFill.topR; y: 0; controlX: 0; controlY: 0 }
-            }
-
-            // Smooth C1-continuous slanted S-curve Notch Path (Top or Bottom)
-            ShapePath {
-                strokeColor: "transparent"
-                fillColor: surfaceFill.useSlantNotch
-                    ? (barSlot.isSubPageOpen ? barSlot.root.sidebarBg : barSlot.root.barBg)
-                    : "transparent"
-                startX: surfaceFill.isBottomNotch ? surfaceFill.ear : 0
-                startY: 0
-                PathLine {
-                    x: surfaceFill.isBottomNotch ? (surfaceFill.w - surfaceFill.ear) : surfaceFill.w
-                    y: 0
-                }
-                PathCubic {
-                    x: surfaceFill.isBottomNotch ? surfaceFill.w : (surfaceFill.w - surfaceFill.ear)
-                    y: surfaceFill.h
-                    control1X: surfaceFill.isBottomNotch
-                        ? (surfaceFill.w - surfaceFill.ear * 0.45)
-                        : (surfaceFill.w - surfaceFill.ear * 0.55)
-                    control1Y: 0
-                    control2X: surfaceFill.isBottomNotch
-                        ? (surfaceFill.w - surfaceFill.ear * 0.55)
-                        : (surfaceFill.w - surfaceFill.ear * 0.45)
-                    control2Y: surfaceFill.h
-                }
-                PathLine {
-                    x: surfaceFill.isBottomNotch ? 0 : surfaceFill.ear
-                    y: surfaceFill.h
-                }
-                PathCubic {
-                    x: surfaceFill.isBottomNotch ? surfaceFill.ear : 0
-                    y: 0
-                    control1X: surfaceFill.isBottomNotch
-                        ? (surfaceFill.ear * 0.55)
-                        : (surfaceFill.ear * 0.45)
-                    control1Y: surfaceFill.h
-                    control2X: surfaceFill.isBottomNotch
-                        ? (surfaceFill.ear * 0.45)
-                        : (surfaceFill.ear * 0.55)
-                    control2Y: 0
-                }
-            }
+            width: island ? Math.min(parent.width - 20, island.overlayTargetWidth + 16) : 200
+            height: parent.height
+            radius: (island && island.powerPeekProgress > 0) ? 24 : Math.round(height / 2)
+            color: barSlot.root.barBg
+            opacity: island ? island.overlayProgress : 0.0
+            visible: opacity > 0.001
         }
     }
 
-    // ── dim backdrop while unlocked (edit mode) or dashboard expanded; click empty → dismiss ──
+    // ── dim backdrop while unlocked (edit mode) or power peek; click empty → dismiss ──
     Rectangle {
         anchors.fill: parent
-        color: barSlot.isDashboardActive
-            ? (barSlot.root.isLightMode
-                ? Qt.rgba(barSlot.root.paper.r, barSlot.root.paper.g, barSlot.root.paper.b, 0.50)
-                : Qt.rgba(barSlot.root.paper.r * 0.4, barSlot.root.paper.g * 0.4, barSlot.root.paper.b * 0.4, 0.72))
-            : "#000000"
-        opacity: barSlot.root.barUnlocked ? 0.4 : (barSlot.isDashboardActive ? 1.0 : (barSlot.isPowerPeekActive ? 0.35 : 0.0))
+        color: "#000000"
+        opacity: barSlot.root.barUnlocked ? 0.4 : (barSlot.isPowerPeekActive ? 0.35 : 0.0)
         visible: opacity > 0.001
         z: 10
         Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
         MouseArea {
             anchors.fill: parent
-            enabled: barSlot.root.barUnlocked || barSlot.isDashboardActive || barSlot.isPowerPeekActive
+            enabled: barSlot.root.barUnlocked || barSlot.isPowerPeekActive
             onClicked: {
                 if (barSlot.root.barUnlocked) {
                     barSlot.root.barUnlocked = false
-                } else if (barSlot.isDashboardActive) {
-                    barSlot.root.dashboardExpanded = false
                 } else if (barSlot.isPowerPeekActive) {
                     barSlot.root.powerPeekActive = false
                 }
@@ -505,8 +285,8 @@ PanelWindow {
         ListElement { gid: "G9"; extra: false }
         ListElement { gid: "G19"; extra: false }
         ListElement { gid: "G20"; extra: false }
-        ListElement { gid: "G12"; extra: false }
         ListElement { gid: "G21"; extra: false }
+        ListElement { gid: "G12"; extra: false }
     }
 
     // ── order persistence (survives restart) ──
@@ -675,7 +455,7 @@ PanelWindow {
     // empty base cells and the six optional cells on the right.
     function resetOrder() {
         var dL = ["G1","G2","G3","G22"]
-        var dR = ["G9","G19","G20","G12","G21"]
+        var dR = ["G9","G19","G20","G21","G12"]
         resetModel(leftModel, dL, leftBaseSlotCount)
         resetModel(centerModel, ["G8"], centerBaseSlotCount)
         resetModel(rightModel, dR, rightBaseSlotCount)
@@ -731,240 +511,10 @@ PanelWindow {
     BarSlotIsland {
         id: island
         barSlot: barSlot
-        // The backing layer-window remains full-screen, but the visible/content
-        // island follows the selected shell surface. This preserves stable
-        // layer-shell resources while the island resizes with its visible rows.
         x: continuousBarSurface.x
         width: continuousBarSurface.width
         height: continuousBarSurface.height
         y: continuousBarSurface.y
         z: 22
-    }
-
-    // ── Stacked Notification Pills below the main Dynamic Island pill (M3 Expressive) ──
-    Item {
-        id: notifStackContainer
-        visible: opacity > 0.01 && !barSlot.isDashboardActive
-        opacity: (island && island.notifPeekActive && barSlot.notifStackCount > 0) ? island.notifPeekProgress : 0.0
-        width: continuousBarSurface.width
-        height: notifStackCol.implicitHeight
-        x: continuousBarSurface.x
-        y: barSlot.root.barPosition === "bottom"
-            ? (continuousBarSurface.y - height - 6)
-            : (continuousBarSurface.y + continuousBarSurface.height + 6)
-        z: 21
-
-        Behavior on opacity {
-            SpringAnimation {
-                spring: Motion.effectsSpring
-                damping: Motion.effectsDamping
-                epsilon: 0.01
-            }
-        }
-
-        Column {
-            id: notifStackCol
-            anchors.horizontalCenter: parent.horizontalCenter
-            width: parent.width
-            spacing: 6
-
-            Repeater {
-                model: (island && island.notifPeekStack) ? island.notifPeekStack : []
-
-                delegate: Rectangle {
-                    id: stackPill
-                    required property var modelData
-                    required property int index
-
-                    property real enterProgress: 0.0
-                    Component.onCompleted: enterProgress = 1.0
-                    Behavior on enterProgress {
-                        SpringAnimation {
-                            spring: Motion.spatialSpring
-                            damping: Motion.spatialDamping
-                            epsilon: 0.005
-                        }
-                    }
-
-                    readonly property real targetW: Math.max(220, continuousBarSurface.width - (index + 1) * 28)
-                    width: targetW
-                    Behavior on width {
-                        SpringAnimation {
-                            spring: Motion.spatialFastSpring
-                            damping: Motion.spatialFastDamping
-                            epsilon: 0.5
-                        }
-                    }
-
-                    height: 36
-                    radius: height / 2
-                    anchors.horizontalCenter: parent.horizontalCenter
-                    color: stackPillHov.hovered ? barSlot.root.fillHover : barSlot.root.barBg
-                    border.width: 1
-                    border.color: barSlot.root.islandBorder
-                    opacity: Math.max(0.0, Math.min(1.0, enterProgress)) * (1.0 - index * 0.06)
-                    scale: (0.86 + 0.14 * enterProgress) * (stackPillMa.pressed ? 0.96 : (stackPillHov.hovered ? 1.02 : 1.0))
-
-                    Behavior on color {
-                        SpringAnimation {
-                            spring: Motion.effectsSpring
-                            damping: Motion.effectsDamping
-                            epsilon: 0.01
-                        }
-                    }
-                    Behavior on scale {
-                        SpringAnimation {
-                            spring: Motion.spatialFastSpring
-                            damping: Motion.spatialFastDamping
-                            epsilon: 0.005
-                        }
-                    }
-
-                    transform: Translate {
-                        y: (1.0 - stackPill.enterProgress) * (barSlot.root.barPosition === "bottom" ? 14 : -14)
-                    }
-
-                    HoverHandler {
-                        id: stackPillHov
-                        onHoveredChanged: {
-                            if (hovered) {
-                                island.notifPeekTimer.stop()
-                            } else if (island.notifPeekActive) {
-                                island.notifPeekTimer.interval = 2200
-                                island.notifPeekTimer.restart()
-                            }
-                        }
-                    }
-
-                    MouseArea {
-                        id: stackPillMa
-                        anchors.fill: parent
-                        cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            island.notifPeekActive = false
-                            island.notifPeekProgress = 0.0
-                            island.notifPeekStack = []
-                            if (barSlot.root) {
-                                barSlot.root.notifPeekActive = false
-                                barSlot.root.notifPeekStack = []
-                                barSlot.root.invokeNotification(stackPill.modelData.id || 0, stackPill.modelData.app || "")
-                            }
-                        }
-                    }
-
-                    Row {
-                        anchors.fill: parent
-                        anchors.leftMargin: 8
-                        anchors.rightMargin: 8
-                        spacing: 8
-
-                        // Small circular icon badge
-                        Rectangle {
-                            width: 22
-                            height: 22
-                            radius: 11
-                            anchors.verticalCenter: parent.verticalCenter
-                            color: Qt.rgba(barSlot.root.ink.r, barSlot.root.ink.g, barSlot.root.ink.b, 0.08)
-
-                            IconText {
-                                anchors.centerIn: parent
-                                font.pixelSize: 12
-                                color: barSlot.accent
-                                text: island.getNotifIcon(stackPill.modelData.app || "", stackPill.modelData.icon || "")
-                            }
-                        }
-
-                        // Summary / Title
-                        Text {
-                            anchors.verticalCenter: parent.verticalCenter
-                            width: parent.width - 22 - (stackSubPill.visible ? stackSubPill.width + 8 : 0) - 20 - 24
-                            text: barSlot.formatTitleCase(
-                                (stackPill.modelData.summary && stackPill.modelData.summary !== "")
-                                    ? stackPill.modelData.summary
-                                    : (stackPill.modelData.app || "Notification")
-                            )
-                            font.family: barSlot.root.barFont || "Google Sans"
-                            font.pixelSize: 11
-                            font.weight: Font.DemiBold
-                            color: barSlot.root.ink
-                            elide: Text.ElideRight
-                        }
-
-                        // Compact tag / time / body preview pill
-                        Rectangle {
-                            id: stackSubPill
-                            visible: stackSubTxt.text !== ""
-                            height: 20
-                            width: Math.min(120, stackSubTxt.implicitWidth + 14)
-                            radius: 10
-                            anchors.verticalCenter: parent.verticalCenter
-                            color: Qt.rgba(barSlot.accent.r, barSlot.accent.g, barSlot.accent.b, 0.16)
-
-                            Text {
-                                id: stackSubTxt
-                                anchors.centerIn: parent
-                                width: Math.min(106, implicitWidth)
-                                text: {
-                                    var b = (stackPill.modelData.body || "").replace(/\s+/g, " ").trim()
-                                    if (b.length > 0) return b
-                                    return stackPill.modelData.app || ""
-                                }
-                                font.family: barSlot.root.barFont || "Google Sans"
-                                font.pixelSize: 10
-                                font.weight: Font.Medium
-                                color: barSlot.accent
-                                elide: Text.ElideRight
-                            }
-                        }
-
-                        // Dismiss button
-                        Rectangle {
-                            width: 20
-                            height: 20
-                            radius: 10
-                            anchors.verticalCenter: parent.verticalCenter
-                            color: stackCloseHov.hovered
-                                ? Qt.rgba(barSlot.root.ink.r, barSlot.root.ink.g, barSlot.root.ink.b, 0.14)
-                                : "transparent"
-
-                            IconText {
-                                anchors.centerIn: parent
-                                text: "close"
-                                font.pixelSize: 12
-                                color: Qt.rgba(barSlot.root.ink.r, barSlot.root.ink.g, barSlot.root.ink.b, stackCloseHov.hovered ? 0.95 : 0.5)
-                            }
-
-                            HoverHandler { id: stackCloseHov }
-
-                            MouseArea {
-                                anchors.fill: parent
-                                cursorShape: Qt.PointingHandCursor
-                                onClicked: {
-                                    var nid = Number(stackPill.modelData.id || 0)
-                                    var arr = (island.notifPeekStack || []).slice()
-                                    arr.splice(stackPill.index, 1)
-                                    island.notifPeekStack = arr
-                                    if (barSlot.root) {
-                                        barSlot.root.notifPeekStack = arr
-                                        if (nid > 0) barSlot.root.dismissNotifPeek(nid)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    // ── In-place expanded Island Dock dashboard (extension of the bar) ──
-    BarSlotDashboard {
-        id: expandedDashboardContainer
-        barSlot: barSlot
-        x: continuousBarSurface.x
-        y: continuousBarSurface.y
-        width: continuousBarSurface.width
-        height: continuousBarSurface.height
-        z: 25
     }
 }

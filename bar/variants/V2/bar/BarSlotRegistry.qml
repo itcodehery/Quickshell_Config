@@ -210,21 +210,6 @@ Item {
                         font.weight: Font.Bold
                         font.letterSpacing: 1.0
                     }
-                    MouseArea {
-                        anchors.fill: parent
-                        hoverEnabled: true; cursorShape: Qt.PointingHandCursor
-                        onClicked: {
-                            registryRoot.barSlot.root.activatePopupScreen(registryRoot.barSlot.screen)
-                            if (registryRoot.barSlot.root.dashboardExpanded && registryRoot.barSlot.root.dashboardDetail === "calendar") {
-                                registryRoot.barSlot.root.dashboardExpanded = false
-                                registryRoot.barSlot.root.dashboardDetail = ""
-                            } else {
-                                registryRoot.barSlot.root.calendarVisible = false
-                                registryRoot.barSlot.root.dashboardDetail = "calendar"
-                                registryRoot.barSlot.root.dashboardExpanded = true
-                            }
-                        }
-                    }
                 }
                 Item {                                   // indicator icons wrapper (stage-gated)
                     visible: g8.showIcons || width > 0.5

@@ -9,22 +9,19 @@ Item {
     id: island
     required property var barSlot
 
+    property alias leftRowItem: collapsedContent.leftRowItem
     property alias centerRowItem: collapsedContent.centerRowItem
-    property alias islandCollapsedItem: collapsedContent.islandCollapsedItem
-    property alias islandCollapsedRightSlot: collapsedContent.islandCollapsedRightSlot
+    property alias rightRowItem: collapsedContent.rightRowItem
     property alias islandTimerItem: collapsedContent.islandTimerItem
     property alias islandOsdItem: islandOverlays.islandOsdItem
-    property alias islandNotifPeekItem: islandOverlays.islandNotifPeekItem
-    property alias notifPeekTimer: notifPeekTimer
     property alias islandDictationItem: islandOverlays.islandDictationItem
     property alias islandChargingItem: islandOverlays.islandChargingItem
     property alias islandPowerPeekItem: islandOverlays.islandPowerPeekItem
 
-    opacity: (island.barSlot.isDashboardActive || island.barSlot.isDashboardClosing) ? 0.0 : 1.0
-    visible: opacity > 0.001
-    enabled: !island.barSlot.isDashboardActive && !island.barSlot.isDashboardClosing
-    Behavior on opacity { NumberAnimation { duration: 160; easing.type: Easing.OutCubic } }
-    focus: island.barSlot.root.barUnlocked && !island.barSlot.isDashboardActive
+    opacity: 1.0
+    visible: true
+    enabled: true
+    focus: island.barSlot.root.barUnlocked
     Keys.onEscapePressed: {
         if (island.barSlot.root.barUnlocked) {
             island.barSlot.root.barUnlocked = false
@@ -91,23 +88,6 @@ Item {
         }
     }
 
-    property bool notifPeekActive: false
-    property real notifPeekProgress: 0.0
-    property string notifPeekApp: ""
-    property string notifPeekSummary: ""
-    property string notifPeekBody: ""
-    property string notifPeekIcon: ""
-    property int notifPeekId: 0
-    property var notifPeekStack: []
-
-    Behavior on notifPeekProgress {
-        SpringAnimation {
-            spring: Motion.spatialSpring
-            damping: Motion.spatialDamping
-            epsilon: 0.005
-        }
-    }
-
     readonly property bool dictationActive: island.barSlot.root.dictationActive
     property real dictationProgress: dictationActive ? 1.0 : 0.0
     Behavior on dictationProgress {
@@ -126,87 +106,16 @@ Item {
         NumberAnimation { duration: 320; easing.type: Easing.OutBack; easing.overshoot: 1.15 }
     }
 
-    Timer {
-        id: notifPeekTimer
-        interval: 5800
-        onTriggered: {
-            island.notifPeekActive = false
-            island.notifPeekProgress = 0.0
-            island.notifPeekStack = []
-            if (island.barSlot && island.barSlot.root) {
-                island.barSlot.root.notifPeekActive = false
-                island.barSlot.root.notifPeekStack = []
-            }
-        }
-    }
-
-    function getNotifIcon(appName, iconHint) {
-        var hint = (typeof iconHint === "string") ? iconHint.trim() : ""
-        // Only treat hint as a Material Symbol ligature if it uses lowercase letters/digits/underscores (no dots/hyphens like com.app.Name)
-        if (hint.length > 0 && /^[a-z0-9_]+$/.test(hint)) {
-            var hl = hint.toLowerCase()
-            if (hl !== "spotify" && hl !== "firefox" && hl !== "discord" && hl !== "telegram" && hl !== "whatsie" && hl !== "zen" && hl !== "kitty") {
-                return hint
-            }
-        }
-        var a = ((appName || "") + " " + hint).toLowerCase()
-        if (a.indexOf("spotify") !== -1 || a.indexOf("music") !== -1) return "music_note"
-        if (a.indexOf("screenshot") !== -1 || a.indexOf("capture") !== -1 || a.indexOf("action") !== -1 || a.indexOf("grim") !== -1) return "screenshot_monitor"
-        if (a.indexOf("bluetooth") !== -1) return "bluetooth"
-        if (a.indexOf("wifi") !== -1 || a.indexOf("network") !== -1) return "wifi"
-        if (a.indexOf("battery") !== -1 || a.indexOf("power") !== -1) return "battery_charging_full"
-        if (a.indexOf("volume") !== -1 || a.indexOf("audio") !== -1) return "volume_up"
-        if (a.indexOf("terminal") !== -1 || a.indexOf("bash") !== -1 || a.indexOf("shell") !== -1 || a.indexOf("kitty") !== -1) return "terminal"
-        if (a.indexOf("browser") !== -1 || a.indexOf("zen") !== -1 || a.indexOf("firefox") !== -1 || a.indexOf("chrome") !== -1) return "language"
-        if (a.indexOf("whatsie") !== -1 || a.indexOf("whatsapp") !== -1 || a.indexOf("telegram") !== -1 || a.indexOf("signal") !== -1 || a.indexOf("discord") !== -1 || a.indexOf("slack") !== -1 || a.indexOf("chat") !== -1 || a.indexOf("message") !== -1) return "chat"
-        if (a.indexOf("mail") !== -1) return "mail"
-        if (a.indexOf("birthday") !== -1 || a.indexOf("cake") !== -1) return "cake"
-        if (a.indexOf("task") !== -1) return "task_alt"
-        if (a.indexOf("calendar") !== -1 || a.indexOf("event") !== -1) return "event"
-        if (a.indexOf("timer") !== -1 || a.indexOf("clock") !== -1) return "schedule"
-        if (a.indexOf("update") !== -1 || a.indexOf("arch") !== -1 || a.indexOf("pacman") !== -1) return "system_update"
-        return "notifications"
-    }
-
-    Connections {
-        target: island.barSlot.root
-        function onNotifPeekTickChanged() {
-            island.notifPeekApp = island.barSlot.root.notifPeekApp
-            island.notifPeekSummary = island.barSlot.root.notifPeekSummary
-            island.notifPeekBody = island.barSlot.root.notifPeekBody
-            island.notifPeekIcon = island.barSlot.root.notifPeekIcon
-            island.notifPeekId = island.barSlot.root.notifPeekId
-            island.notifPeekStack = island.barSlot.root.notifPeekStack || []
-            island.notifPeekActive = true
-            island.notifPeekProgress = 1.0
-            notifPeekTimer.restart()
-        }
-        function onNotifPeekDismissTickChanged() {
-            notifPeekTimer.stop()
-            island.notifPeekActive = false
-            island.notifPeekProgress = 0.0
-            island.notifPeekStack = []
-        }
-    }
-
     property real leftVisibleWidth: 0
     property real rightVisibleWidth: 0
-    readonly property real collapsedItemsWidth: centerRowItem.implicitWidth + (centerRowItem.implicitWidth > 0.5 ? 6 : 4)
-        + islandCollapsedItem.visibleWidth
-        + (islandCollapsedRightSlot.implicitWidth > 0 ? (islandCollapsedRightSlot.implicitWidth + 6) : 0)
-        + (islandTimerItem.active ? (islandTimerItem.targetWidth + 6) : 0)
-    readonly property real defaultCollapsedCenterWidth: Math.max(60, collapsedItemsWidth)
-    readonly property real overlayProgress: Math.max(island.osdProgress, island.notifPeekProgress, island.dictationProgress, island.chargingProgress, island.powerPeekProgress)
+    readonly property real overlayProgress: Math.max(island.osdProgress, island.dictationProgress, island.chargingProgress, island.powerPeekProgress)
     readonly property real overlayTargetWidth: {
         if (island.powerPeekProgress > 0) return islandPowerPeekItem.width
         if (island.dictationProgress > 0) return islandDictationItem.width
         if (island.chargingProgress > 0) return islandChargingItem.targetWidth
-        if (island.notifPeekProgress > 0) return islandNotifPeekItem.width
         return islandOsdItem.width
     }
-    readonly property real collapsedIslandWidth: (island.chargingProgress > 0)
-        ? (islandChargingItem.targetWidth)
-        : (2 * fitPadding + ((1.0 - overlayProgress) * defaultCollapsedCenterWidth + overlayProgress * overlayTargetWidth))
+    readonly property real collapsedIslandWidth: island.barSlot.width
 
     readonly property real fitNaturalWidth: collapsedIslandWidth
 
@@ -399,7 +308,6 @@ Item {
         id: islandOverlays
         barSlot: island.barSlot
         island: island
-        notifPeekTimer: notifPeekTimer
     }
 
     ClockWidget {
@@ -425,14 +333,17 @@ Item {
     }
 
     // ── slot-aware panel X positions: publish per-screen anchors ──
-    // find a group's slot and map its (frac·width) to window/screen X.
+    // find a group's slot across left/center/right rows and map its (frac·width) to window/screen X.
     function groupX(gid, frac) {
-        var row = centerRowItem
-        if (row && row.rep) {
+        var rows = [leftRowItem, centerRowItem, rightRowItem]
+        for (var r = 0; r < rows.length; r++) {
+            var row = rows[r]
+            if (!row || !row.rep) continue
             for (var k = 0; k < row.rep.count; k++) {
                 var it = row.rep.itemAt(k)
                 if (it && it.gid === gid) {
-                    return island.x + row.x + it.x + it.width * frac
+                    var pos = it.mapToItem(island, it.width * frac, 0)
+                    return island.x + pos.x
                 }
             }
         }
@@ -443,14 +354,16 @@ Item {
     // Read their exact local center instead of pointing every panel at the
     // center of the entire group.
     function groupContentX(gid, propertyName, fallbackFrac) {
-        var row = centerRowItem
-        if (row && row.rep) {
+        var rows = [leftRowItem, centerRowItem, rightRowItem]
+        for (var r = 0; r < rows.length; r++) {
+            var row = rows[r]
+            if (!row || !row.rep) continue
             for (var k = 0; k < row.rep.count; k++) {
                 var it = row.rep.itemAt(k)
                 if (it && it.gid === gid && it.contentItem
                         && it.contentItem[propertyName] !== undefined) {
-                    return island.x + row.x + it.x + it.pad
-                        + Number(it.contentItem[propertyName])
+                    var pos = it.mapToItem(island, it.pad + Number(it.contentItem[propertyName]), 0)
+                    return island.x + pos.x
                 }
             }
         }
@@ -474,6 +387,7 @@ Item {
             memory:       island.groupX("G4",  0.5),
             cpu:          island.groupX("G5",  0.5),
             screentime:   island.groupX("G21", 0.5),
+            notes:        island.groupX("G20", 0.5),
             gpu:          island.groupX("G17", 0.5),
             thermal:      island.groupX("G16", 0.5),
             storage:      island.groupX("G18", 0.5),

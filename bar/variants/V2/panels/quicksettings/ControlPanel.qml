@@ -841,6 +841,7 @@ PanelWindow {
                     columns: 3
                     spacing: 4
                     readonly property var opts: [
+                        { label: "Orbit",   mode: "constellation" },
                         { label: "Default", mode: "default" },
                         { label: "Numbers", mode: "numbers" },
                         { label: "Magic",   mode: "magic"   },

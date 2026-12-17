@@ -146,7 +146,7 @@ Item {
             anchors.fill: parent
             acceptedButtons: Qt.LeftButton
             cursorShape: Qt.PointingHandCursor
-            onClicked: root.dashboardExpanded = !root.dashboardExpanded
+            onClicked: { if (rootMod.player) rootMod.player.togglePlaying() }
         }
     }
 
@@ -674,6 +674,14 @@ Item {
         acceptedButtons: Qt.LeftButton | Qt.RightButton
         onEntered: { if (rootMod.tooltipText) tip.show() }
         onExited:  { tip.hide() }
-        onClicked: { tip.hide(); root.dashboardExpanded = !root.dashboardExpanded }
+        onClicked: (e) => {
+            tip.hide()
+            if (!rootMod.player) return
+            if (e.button === Qt.RightButton) {
+                rootMod.player.next()
+            } else {
+                rootMod.player.togglePlaying()
+            }
+        }
     }
 }

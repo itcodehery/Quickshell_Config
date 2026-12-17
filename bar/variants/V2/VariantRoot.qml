@@ -99,7 +99,7 @@ Item {
     function lockReveal() {}
     function currentShellStyle() { return theme.barShellStyle }
     function setShellStyle(style) {
-        theme.barShellStyle = style
+        theme.barShellStyle = "vignette"
         if (typeof theme.saveWidgets === "function") theme.saveWidgets()
     }
     function showIslandOsd(kind, value) { theme.showIslandOsd(kind, value) }
@@ -338,7 +338,7 @@ Item {
                 WlrLayershell.namespace: "omarchy-vignette-bar"
                 WlrLayershell.keyboardFocus: WlrKeyboardFocus.None
                 mask: Region {}
-                visible: theme.isBarVignette && !theme.barHidden && !theme.dashboardExpanded
+                visible: theme.isBarVignette && !theme.barHidden
 
                 Rectangle {
                     anchors.fill: parent
@@ -410,6 +410,8 @@ Item {
     OnDemandPanel { trigger: theme.trayVisible;                                    TrayPanel          { root: theme } }
     OnDemandPanel { trigger: theme.weatherVisible;                                 WeatherPanel       { root: theme } }
     OnDemandPanel { trigger: theme.githubHeatmapVisible;                           GithubHeatmapPanel { root: theme } }
+    OnDemandPanel { trigger: theme.notesVisible;                                   NotesPanel         { root: theme } }
+    OnDemandPanel { trigger: theme.screentimeVisible;                              ScreentimePanel    { root: theme } }
     OnDemandPanel { trigger: theme.workspaceVisible;                               WorkspacePanel     { root: theme } }
     OnDemandPanel { trigger: theme.controlVisible;                                 ControlPanel       { root: theme } }
     OnDemandPanel { trigger: theme.trayMenuVisible;                                TrayMenu           { root: theme } }
@@ -439,6 +441,20 @@ Item {
         }
     }
 
+    // Floating top-right notification toast stack, always above all windows
+    Variants {
+        model: root.barScreens
+
+        delegate: Component {
+            NotificationOverlay {
+                required property var modelData
+
+                root: theme
+                targetScreen: modelData
+            }
+        }
+    }
+
 
 
     Variants {
@@ -453,5 +469,17 @@ Item {
             }
         }
     }
-    // Note: Homescreen dashboard is now integrated into BarSlot.qml as an in-place expandable Island Dock.
+    Variants {
+        model: root.barScreens
+
+        delegate: Component {
+            DashboardWindow {
+                required property var modelData
+
+                root: theme
+                screen: modelData
+                mprisPanel: theMprisPanel
+            }
+        }
+    }
 }

@@ -196,23 +196,6 @@ Item {
             tip.hide();
             if (e.button === Qt.RightButton) {
                 root.archRefreshTick++;
-            } else {
-                if (root.shellUpdateProgressVisible || rootMod.preferShell) {
-                    root.activeUpdateTab = "shell"
-                    root.dashboardExpanded = true
-                    root.dashboardDetail = "updates"
-                    return
-                }
-                if (root.shellUpdateBehind > 0
-                        && !rootMod.hasUpdates
-                        && !rootMod.hasThemeUpdates
-                        && root.themeUpdLocalEdits <= 0) {
-                    root.activeUpdateTab = "shell"
-                } else {
-                    root.activeUpdateTab = "packages"
-                }
-                root.dashboardExpanded = true
-                root.dashboardDetail = "updates"
             }
         }
     }

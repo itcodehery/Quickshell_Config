@@ -12,7 +12,7 @@ Item {
         id: mprisSel
     }
 
-    readonly property bool timerShown: root && root.timerActive && mprisSel.active
+    readonly property bool timerShown: false
 
     // event-driven UPower data — updates instantly on plug / unplug
     readonly property var dev: UPower.displayDevice
@@ -59,7 +59,7 @@ Item {
         root.widgetHasFill("G12") ? contentColor
         : ((charging || full) ? root.indigo : root.seal)
 
-    readonly property bool shown: hasBattery && root.modBattery
+    readonly property bool shown: hasBattery
     implicitWidth:  shown ? (row.implicitWidth + (timerShown ? 20 : 18)) : 0
     implicitHeight: 28
     visible: shown
@@ -304,20 +304,8 @@ Item {
 
     MouseArea {
         anchors.fill: parent
-        hoverEnabled: true; cursorShape: Qt.PointingHandCursor
+        hoverEnabled: true
         onEntered: { if (rootMod.hasBattery) tip.show() }
-        onClicked: {
-            tip.hide()
-            if (root.dashboardExpanded) {
-                if (root.dashboardDetail === "battery") {
-                    root.dashboardDetail = ""
-                } else {
-                    root.dashboardDetail = "battery"
-                }
-            } else {
-                root.dashboardDetail = "battery"
-                root.dashboardExpanded = true
-            }
-        }
+        onExited: { tip.hide() }
     }
 }

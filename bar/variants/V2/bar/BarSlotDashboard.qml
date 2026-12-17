@@ -17,22 +17,11 @@ Item {
 
     clip: true
     opacity: expandedDashboardContainer.barSlot.isDashboardActive ? 1.0 : 0.0
-    scale: expandedDashboardContainer.barSlot.isDashboardActive ? 1.0 : 0.97
-    transform: Translate {
-        y: expandedDashboardContainer.barSlot.isDashboardActive ? 0 : (expandedDashboardContainer.barSlot.root.barPosition === "bottom" ? 14 : -14)
-        Behavior on y { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
-    }
     visible: opacity > 0.001
     enabled: expandedDashboardContainer.barSlot.isDashboardActive
     Behavior on opacity {
         NumberAnimation {
-            duration: expandedDashboardContainer.barSlot.isDashboardActive ? 250 : 160
-            easing.type: Easing.OutCubic
-        }
-    }
-    Behavior on scale {
-        NumberAnimation {
-            duration: expandedDashboardContainer.barSlot.isDashboardActive ? 250 : 160
+            duration: expandedDashboardContainer.barSlot.isDashboardActive ? 180 : 140
             easing.type: Easing.OutCubic
         }
     }
@@ -641,6 +630,46 @@ Item {
                     }
                 }
 
+                // Notes Button
+                Rectangle {
+                    id: notesHeaderBtn
+                    height: 28
+                    width: 28
+                    radius: 14
+                    anchors.verticalCenter: parent.verticalCenter
+                    color: expandedDashboardContainer.barSlot.root.dashboardDetail === "notes"
+                        ? Qt.rgba(expandedDashboardContainer.barSlot.root.seal.r, expandedDashboardContainer.barSlot.root.seal.g, expandedDashboardContainer.barSlot.root.seal.b, 0.22)
+                        : (notesHeaderMa.containsMouse ? expandedDashboardContainer.barSlot.root.fillHover : expandedDashboardContainer.barSlot.root.fillIdle)
+                    border.width: 0
+                    border.color: expandedDashboardContainer.barSlot.root.seal
+                    scale: notesHeaderMa.pressed ? 0.92 : (notesHeaderMa.containsMouse ? 1.06 : 1.0)
+                    Behavior on scale { NumberAnimation { duration: 120 } }
+                    Behavior on color { ColorAnimation { duration: 150 } }
+
+                    IconText {
+                        anchors.centerIn: parent
+                        text: "edit_note"
+                        color: expandedDashboardContainer.barSlot.root.dashboardDetail === "notes"
+                            ? expandedDashboardContainer.barSlot.root.seal
+                            : expandedDashboardContainer.barSlot.root.ink
+                        font.pixelSize: 15
+                    }
+
+                    MouseArea {
+                        id: notesHeaderMa
+                        anchors.fill: parent
+                        hoverEnabled: true
+                        cursorShape: Qt.PointingHandCursor
+                        onClicked: {
+                            if (expandedDashboardContainer.barSlot.root.dashboardDetail === "notes") {
+                                expandedDashboardContainer.barSlot.root.dashboardDetail = ""
+                            } else {
+                                expandedDashboardContainer.barSlot.root.dashboardDetail = "notes"
+                            }
+                        }
+                    }
+                }
+
                 // Power Menu Button (closes dashboard and expands the bar power peek)
                 Rectangle {
                     id: systemBtn
@@ -684,7 +713,6 @@ Item {
             anchors.bottomMargin: 0
             anchors.horizontalCenter: parent.horizontalCenter
             width: parent.width - 48
-            Behavior on width { NumberAnimation { duration: 250; easing.type: Easing.OutCubic } }
             active: expandedDashboardContainer.barSlot.dashboardEverActivated
             focus: expandedDashboardContainer.barSlot.isDashboardActive
             source: Qt.resolvedUrl("../panels/homescreen/HomescreenDashboardContent.qml")

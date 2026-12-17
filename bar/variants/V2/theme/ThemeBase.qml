@@ -178,15 +178,15 @@ Item {
     // Auto-hide removed. Kept only so the persisted widget-state field (+45)
     // stays position-stable; it is always written as "0" and never read back.
     readonly property bool v2AutoHide: false
-    property string barShellStyle: "pill"
+    property string barShellStyle: "vignette"
     onBarShellStyleChanged: {
-        if (barShellStyle !== "notch" && barShellStyle !== "pill" && barShellStyle !== "island" && barShellStyle !== "vignette") {
-            barShellStyle = "pill"
+        if (barShellStyle !== "vignette") {
+            barShellStyle = "vignette"
         }
     }
-    readonly property bool isBarPill: barShellStyle === "pill" || barShellStyle === "island"
-    readonly property bool isBarNotch: barShellStyle === "notch"
-    readonly property bool isBarVignette: barShellStyle === "vignette"
+    readonly property bool isBarPill: false
+    readonly property bool isBarNotch: false
+    readonly property bool isBarVignette: true
     property bool barBorderEnabled: true
     property bool panelTooltipBorderEnabled: true
     // ── slider presentation style (persisted) ──
@@ -249,7 +249,7 @@ Item {
         }
     }
     function barShellStyleValid(value) {
-        return value === "pill" || value === "island" || value === "notch" || value === "vignette"
+        return value === "vignette"
     }
 
     // ── pill/card border (default, non-borderless mode) ──

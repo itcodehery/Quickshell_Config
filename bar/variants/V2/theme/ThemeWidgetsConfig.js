@@ -340,7 +340,7 @@ function parseLoadedWidgets(theme, rawText) {
         // cache layouts keep stable offsets.
         if (parts.length > wsField + 8) {
             var wss = parts[wsField + 8]
-            if (wss === "numbers" || wss === "magic" || wss === "kanji"
+            if (wss === "constellation" || wss === "numbers" || wss === "magic" || wss === "kanji"
                     || wss === "rings" || wss === "aurora" || wss === "default")
                 theme.workspaceStyle = wss
         }

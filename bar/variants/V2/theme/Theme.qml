@@ -17,6 +17,7 @@ ThemeBase {
         || thermalVisible || aiUsageVisible
         || memVisible || volVisible || controlVisible || networkVisible || bluetoothVisible
         || batteryVisible || brightnessVisible || mprisVisible || weatherVisible || githubHeatmapVisible
+        || notesVisible || screentimeVisible
         || workspaceVisible || imagePickerVisible || mediaBrowserVisible || notifVisible
         || powerProfileVisible || storageVisible || archVisible || trayVisible || trayMenuVisible
         || pluginsDrawerVisible
@@ -176,7 +177,7 @@ ThemeBase {
     property string workspaceMode: "10"   // "10", "5", "active"
     // ── workspace display style (orthogonal to mode; persisted) ──
     // "rings" is the stable cache token for the user-facing Frame style.
-    property string workspaceStyle: "default"   // default, numbers, magic, kanji, rings, aurora
+    property string workspaceStyle: "constellation"   // constellation, default, numbers, magic, kanji, rings, aurora
 
     property bool islandOsdActive: false
     property string islandOsdKind: ""
@@ -185,7 +186,7 @@ ThemeBase {
     function showIslandOsd(kind, value) { liveActivities.showIslandOsd(kind, value) }
 
     // ── Dynamic Island Live Activities ──
-    // 1. Notification Peek Banner
+    // 1. Notification Peek Banner / Top-Right Toast Stack
     property bool notifPeekActive: false
     property string notifPeekApp: ""
     property string notifPeekSummary: ""
@@ -193,6 +194,8 @@ ThemeBase {
     property string notifPeekIcon: ""
     property int notifPeekId: 0
     property var notifPeekStack: []
+    property var notifToastList: []
+    property bool notifToastHovered: false
     property int notifPeekTick: 0
     property int notifPeekDismissTick: 0
     function triggerNotifPeek(app, summary, body, icon, notifId) { liveActivities.triggerNotifPeek(app, summary, body, icon, notifId) }
@@ -368,6 +371,9 @@ ThemeBase {
     onWeatherVisibleChanged: popupOpened("weatherVisible")
     property bool githubHeatmapVisible: false
     onGithubHeatmapVisibleChanged: popupOpened("githubHeatmapVisible")
+    property bool notesVisible: false
+    onNotesVisibleChanged: popupOpened("notesVisible")
+    onScreentimeVisibleChanged: popupOpened("screentimeVisible")
     property bool workspaceVisible: false
     onWorkspaceVisibleChanged: popupOpened("workspaceVisible")
 

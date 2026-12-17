@@ -11,7 +11,7 @@ Item {
     implicitWidth: 32
     implicitHeight: root.v2BarHeight
 
-    property bool isNotesOpen: root.dashboardExpanded && root.dashboardDetail === "notes"
+    property bool isNotesOpen: root.notesVisible
 
     Rectangle {
         id: notesBtn
@@ -36,14 +36,7 @@ Item {
             anchors.fill: parent
             hoverEnabled: true
             cursorShape: Qt.PointingHandCursor
-            onClicked: {
-                if (root.dashboardExpanded && root.dashboardDetail === "notes") {
-                    root.dashboardExpanded = false
-                } else {
-                    root.dashboardDetail = "notes"
-                    root.dashboardExpanded = true
-                }
-            }
+            onClicked: root.notesVisible = !root.notesVisible
         }
     }
 }

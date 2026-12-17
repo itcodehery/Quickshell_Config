@@ -104,35 +104,94 @@ Item {
 
     // ── Dynamic Island Live Activities ──
 
-    // 1. Notification Peek Banner
+    // 1. Top-Right Notification Toast Stack
+    property int _nextLocalToastId: -1
+
+    Timer {
+        id: notifToastExpiryTimer
+        interval: 400
+        repeat: true
+        running: root.theme.notifToastList.length > 0 && !root.theme.notifToastHovered
+        onTriggered: {
+            var now = Date.now()
+            var list = root.theme.notifToastList || []
+            var kept = []
+            var changed = false
+            for (var i = 0; i < list.length; i++) {
+                var item = list[i]
+                if (!item) continue
+                if (now - Number(item.expiresAt || 0) < 0) {
+                    kept.push(item)
+                } else {
+                    changed = true
+                }
+            }
+            if (changed) {
+                root.theme.notifToastList = kept
+                root.theme.notifPeekActive = kept.length > 0
+                if (kept.length === 0) {
+                    root.theme.notifPeekDismissTick++
+                }
+            }
+        }
+    }
+
+    Connections {
+        target: root.theme
+        function onNotifToastHoveredChanged() {
+            if (!root.theme.notifToastHovered) {
+                var list = root.theme.notifToastList || []
+                if (list.length === 0) return
+                var graceAt = Date.now() + 2200
+                var updated = []
+                for (var i = 0; i < list.length; i++) {
+                    var item = list[i]
+                    if (!item) continue
+                    updated.push({
+                        id: item.id,
+                        app: item.app,
+                        summary: item.summary,
+                        body: item.body,
+                        icon: item.icon,
+                        expiresAt: Math.max(Number(item.expiresAt || 0), graceAt)
+                    })
+                }
+                root.theme.notifToastList = updated
+            }
+        }
+    }
+
     function triggerNotifPeek(app, summary, body, icon, notifId) {
         if (!app && !summary && !body) return
         var newId = Number(notifId || 0)
-        if (root.theme.notifPeekActive && (root.theme.notifPeekSummary !== "" || root.theme.notifPeekApp !== "")) {
-            var prev = {
-                app: root.theme.notifPeekApp,
-                summary: root.theme.notifPeekSummary,
-                body: root.theme.notifPeekBody,
-                icon: root.theme.notifPeekIcon,
-                id: root.theme.notifPeekId
-            }
-            var nextStack = [prev]
-            var curStack = root.theme.notifPeekStack || []
-            for (var i = 0; i < curStack.length && nextStack.length < 5; i++) {
-                var item = curStack[i]
-                if (!item) continue
-                if (newId > 0 && item.id === newId) continue
-                if (prev.id > 0 && item.id === prev.id) continue
-                nextStack.push(item)
-            }
-            root.theme.notifPeekStack = nextStack
-        } else {
-            root.theme.notifPeekStack = []
+        if (newId === 0) {
+            newId = liveActivities._nextLocalToastId
+            liveActivities._nextLocalToastId--
         }
-        root.theme.notifPeekApp = app || "Notification"
-        root.theme.notifPeekSummary = summary || ""
-        root.theme.notifPeekBody = body || ""
-        root.theme.notifPeekIcon = icon || ""
+        var toast = {
+            id: newId,
+            app: app || "Notification",
+            summary: summary || "",
+            body: body || "",
+            icon: icon || "",
+            expiresAt: Date.now() + 5800
+        }
+        var nextList = []
+        var curList = root.theme.notifToastList || []
+        for (var i = 0; i < curList.length; i++) {
+            var item = curList[i]
+            if (!item || Number(item.id || 0) === newId) continue
+            nextList.push(item)
+        }
+        nextList.push(toast)
+        if (nextList.length > 5) {
+            nextList = nextList.slice(nextList.length - 5)
+        }
+        root.theme.notifToastList = nextList
+        root.theme.notifPeekApp = toast.app
+        root.theme.notifPeekSummary = toast.summary
+        root.theme.notifPeekBody = toast.body
+        root.theme.notifPeekIcon = toast.icon
         root.theme.notifPeekId = newId
         root.theme.notifPeekActive = true
         root.theme.notifPeekTick++
@@ -141,37 +200,27 @@ Item {
     function dismissNotifPeek(notifId) {
         var nid = Number(notifId || 0)
         if (nid === 0) {
+            root.theme.notifToastList = []
             root.theme.notifPeekStack = []
             root.theme.notifPeekActive = false
             root.theme.notifPeekDismissTick++
             return
         }
-        var curStack = root.theme.notifPeekStack || []
+        var curList = root.theme.notifToastList || []
         var filtered = []
-        for (var i = 0; i < curStack.length; i++) {
-            if (curStack[i] && Number(curStack[i].id || 0) !== nid) {
-                filtered.push(curStack[i])
+        for (var i = 0; i < curList.length; i++) {
+            if (curList[i] && Number(curList[i].id || 0) !== nid) {
+                filtered.push(curList[i])
             }
         }
-        if (nid === root.theme.notifPeekId) {
+        if (filtered.length !== curList.length) {
+            root.theme.notifToastList = filtered
+            root.theme.notifPeekActive = filtered.length > 0
             if (filtered.length > 0) {
-                var promoted = filtered[0]
-                root.theme.notifPeekStack = filtered.slice(1)
-                root.theme.notifPeekApp = promoted.app || "Notification"
-                root.theme.notifPeekSummary = promoted.summary || ""
-                root.theme.notifPeekBody = promoted.body || ""
-                root.theme.notifPeekIcon = promoted.icon || ""
-                root.theme.notifPeekId = Number(promoted.id || 0)
-                root.theme.notifPeekActive = true
                 root.theme.notifPeekTick++
             } else {
-                root.theme.notifPeekStack = []
-                root.theme.notifPeekActive = false
                 root.theme.notifPeekDismissTick++
             }
-        } else if (filtered.length !== curStack.length) {
-            root.theme.notifPeekStack = filtered
-            root.theme.notifPeekTick++
         }
     }
 

@@ -52,18 +52,7 @@ Item {
     MouseArea {
         anchors.fill: parent
         hoverEnabled: true
-        cursorShape: Qt.PointingHandCursor
         onEntered: tip.show()
         onExited: { tip.hide() }
-        onClicked: {
-            tip.hide()
-            if (root.dashboardExpanded && root.dashboardDetail === "notifications") {
-                root.dashboardExpanded = false
-                root.dashboardDetail = ""
-            } else {
-                root.dashboardDetail = "notifications"
-                root.dashboardExpanded = true
-            }
-        }
     }
 }

@@ -36,13 +36,16 @@ MediaBrowserPanel 1.0 media/MediaBrowserPanel.qml
 MicrophonePeakMonitor 1.0 details/MicrophonePeakMonitor.qml
 NotesDetailEditor 1.0 productivity/NotesDetailEditor.qml
 NotesDetailSection 1.0 productivity/NotesDetailSection.qml
+NotesPanel 1.0 productivity/NotesPanel.qml
 NotificationDetailSection 1.0 productivity/NotificationDetailSection.qml
+NotificationOverlay 1.0 overlays/NotificationOverlay.qml
 PillTabs 1.0 overlays/PillTabs.qml
 PluginsDetailSection 1.0 plugins/PluginsDetailSection.qml
 PluginsDetailSpotlight 1.0 plugins/PluginsDetailSpotlight.qml
 PrivacyDots 1.0 overlays/PrivacyDots.qml
 ScreenCornersOverlay 1.0 overlays/ScreenCornersOverlay.qml
 ScreentimeDetailSection 1.0 details/ScreentimeDetailSection.qml
+ScreentimePanel 1.0 details/ScreentimePanel.qml
 SystemDetailSection 1.0 details/SystemDetailSection.qml
 ThemeWallpaperStage 1.0 appearance/ThemeWallpaperStage.qml
 ThemeWallpaperSwitcher 1.0 appearance/ThemeWallpaperSwitcher.qml

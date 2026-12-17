@@ -25,8 +25,8 @@ PanelWindow {
         right: true
     }
     margins {
-        top: root.isBarNotch ? 0 : 4
-        bottom: root.isBarNotch ? 0 : 4
+        top: root.v2BarHeight + 6
+        bottom: root.v2BarHeight + 6
         right: 14
     }
 
@@ -67,11 +67,12 @@ PanelWindow {
 
     readonly property real ratio: Math.max(0, Math.min(1, percent / 100.0))
 
-    // Media & visibility logic
+    // Media & visibility logic: battery is always shown on the bar itself,
+    // so PrivacyDots only renders active privacy indicator dots.
     readonly property bool isMediaActive: Boolean(mprisPanel && mprisPanel.active)
-    readonly property bool showBattery: isMediaActive && hasBattery
+    readonly property bool showBattery: false
     readonly property bool showPrivacy: hasPrivacy && dots.length > 0
-    readonly property bool shouldShow: showBattery || showPrivacy
+    readonly property bool shouldShow: showPrivacy
 
     visible: shouldShow || (pill && pill.opacity > 0.01)
 

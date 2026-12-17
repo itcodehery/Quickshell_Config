@@ -277,6 +277,8 @@ function closePopups(theme, except) {
     if (except !== "mprisVisible") theme.mprisVisible = false
     if (except !== "weatherVisible") theme.weatherVisible = false
     if (except !== "githubHeatmapVisible") theme.githubHeatmapVisible = false
+    if (except !== "notesVisible") theme.notesVisible = false
+    if (except !== "screentimeVisible") theme.screentimeVisible = false
     if (except !== "workspaceVisible") theme.workspaceVisible = false
     if (except !== "imagePickerVisible") theme.imagePickerVisible = false
     if (except !== "mediaBrowserVisible") theme.mediaBrowserVisible = false

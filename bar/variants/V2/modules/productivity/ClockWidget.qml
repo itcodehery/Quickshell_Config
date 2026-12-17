@@ -82,9 +82,7 @@ Item {
         onEntered: { tip.show(); }
         onExited: { tip.hide(); }
         onClicked: (e) => {
-            if (e.button === Qt.LeftButton) {
-                root.dashboardExpanded = !root.dashboardExpanded;
-            } else if (e.button === Qt.RightButton) {
+            if (e.button === Qt.RightButton) {
                 tip.hide();
                 tzRunner.running = false;                // timezone picker
                 tzRunner.running = true;

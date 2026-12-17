@@ -47,19 +47,77 @@ Item {
         return list
     }
 
-    // right-click anywhere opens the workspace panel
+    // right-click anywhere opens the workspace panel; scroll switches workspace
     MouseArea {
         anchors.fill: parent
         acceptedButtons: Qt.RightButton
         cursorShape: Qt.PointingHandCursor
         onClicked: root.workspaceVisible = !root.workspaceVisible
+        onWheel: (wheel) => {
+            if (wheel.angleDelta.y > 0) Hyprland.dispatch("workspace e-1")
+            else if (wheel.angleDelta.y < 0) Hyprland.dispatch("workspace e+1")
+        }
+    }
+
+    // ── CONSTELLATION (Kinetic Orbit) rail & sliding magnetic capsule ──
+    Rectangle {
+        visible: root.workspaceStyle === "constellation" && wsWidget.workspaceList.length > 1
+        anchors.verticalCenter: parent.verticalCenter
+        x: wsRow.x + 10
+        width: Math.max(0, wsRow.width - 20)
+        height: 1
+        color: Qt.rgba(wsWidget.contentColor.r, wsWidget.contentColor.g, wsWidget.contentColor.b, 0.16)
+        z: 0
+    }
+
+    Item {
+        id: constellationMotion
+        anchors.fill: parent
+        z: 0
+        visible: root.workspaceStyle === "constellation" && targetIndex >= 0
+
+        readonly property int targetIndex: {
+            var focused = Hyprland.focusedWorkspace
+            if (!focused || focused.id <= 0) return -1
+            return wsWidget.workspaceList.indexOf(focused.id)
+        }
+        readonly property real targetX: targetIndex >= 0
+            ? (function() {
+                var offset = 0
+                for (var i = 0; i < targetIndex; i++) {
+                    offset += 16 + wsRow.spacing
+                }
+                return wsRow.x + offset
+            })()
+            : 0
+        property real animatedX: targetX
+
+        Behavior on animatedX {
+            NumberAnimation {
+                duration: 240
+                easing.type: Easing.OutBack
+                easing.overshoot: 1.35
+            }
+        }
+
+        Rectangle {
+            x: constellationMotion.animatedX
+            anchors.verticalCenter: parent.verticalCenter
+            width: 28
+            height: 18
+            radius: 9
+            color: Qt.rgba(wsWidget.contentColor.r, wsWidget.contentColor.g, wsWidget.contentColor.b, 0.18)
+            border.width: 1
+            border.color: Qt.rgba(wsWidget.contentColor.r, wsWidget.contentColor.g, wsWidget.contentColor.b, 0.55)
+        }
     }
 
     Row {
         id: wsRow
         anchors.centerIn: parent
         z: 1
-        spacing: root.workspaceStyle === "rings" ? 3
+        spacing: root.workspaceStyle === "constellation" ? 5
+               : root.workspaceStyle === "rings" ? 3
                : root.workspaceStyle === "aurora" ? 4
                : 5
 
@@ -87,7 +145,8 @@ Item {
 
                 readonly property bool isEmpty: !isFocused && !isOccupied
 
-                implicitWidth: root.workspaceStyle === "numbers" ? 22
+                implicitWidth: root.workspaceStyle === "constellation" ? (isFocused ? 28 : 16)
+                             : root.workspaceStyle === "numbers" ? 22
                              : root.workspaceStyle === "kanji"   ? 22
                              : root.workspaceStyle === "magic"   ? (isFocused ? 20 : 18)
                              : root.workspaceStyle === "rings"   ? 20
@@ -97,6 +156,68 @@ Item {
 
                 Behavior on implicitWidth {
                     NumberAnimation { duration: 200; easing.type: Easing.OutBack; easing.overshoot: 1.2 }
+                }
+
+                // ── CONSTELLATION (Kinetic Orbit) style ──
+                Item {
+                    visible: root.workspaceStyle === "constellation"
+                    anchors.fill: parent
+
+                    // Focused: bold workspace numeral + subtle breathing orbit dot
+                    Row {
+                        visible: isFocused
+                        anchors.centerIn: parent
+                        spacing: 3
+
+                        Text {
+                            anchors.verticalCenter: parent.verticalCenter
+                            text: String(wsId)
+                            color: wsWidget.contentColor
+                            font.family: root.barFont
+                            font.pixelSize: 11
+                            font.weight: Font.Bold
+                        }
+
+                        Rectangle {
+                            width: 4
+                            height: 4
+                            radius: 2
+                            anchors.verticalCenter: parent.verticalCenter
+                            color: wsWidget.contentColor
+                            SequentialAnimation on opacity {
+                                running: root.workspaceStyle === "constellation" && isFocused
+                                loops: Animation.Infinite
+                                NumberAnimation { from: 1.0; to: 0.35; duration: 900; easing.type: Easing.InOutSine }
+                                NumberAnimation { from: 0.35; to: 1.0; duration: 900; easing.type: Easing.InOutSine }
+                            }
+                        }
+                    }
+
+                    // Occupied (unfocused): crisp rotated diamond node
+                    Rectangle {
+                        visible: !isFocused && isOccupied
+                        anchors.centerIn: parent
+                        width: 6
+                        height: 6
+                        radius: 1.5
+                        rotation: 45
+                        color: wsWidget.contentColor
+                        opacity: wsMa.containsMouse ? 1.0 : 0.78
+                        Behavior on opacity { NumberAnimation { duration: 150 } }
+                    }
+
+                    // Empty: minimal constellation star dot
+                    Rectangle {
+                        visible: !isFocused && !isOccupied
+                        anchors.centerIn: parent
+                        width: wsMa.containsMouse ? 5 : 3.5
+                        height: width
+                        radius: width / 2
+                        color: wsWidget.contentColor
+                        opacity: wsMa.containsMouse ? 0.65 : 0.25
+                        Behavior on width { NumberAnimation { duration: 150; easing.type: Easing.OutCubic } }
+                        Behavior on opacity { NumberAnimation { duration: 150 } }
+                    }
                 }
 
                 // ── DEFAULT style: glow + dot ──

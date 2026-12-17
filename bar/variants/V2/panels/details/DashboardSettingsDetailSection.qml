@@ -27,9 +27,9 @@ Item {
     readonly property color cardBorderCol: "transparent"
     readonly property string fontFam: (themeRoot && themeRoot.barFont) ? themeRoot.barFont : "Google Sans"
 
-    readonly property bool isBarPill: themeRoot ? themeRoot.isBarPill : true
-    readonly property bool isBarNotch: themeRoot ? themeRoot.isBarNotch : false
-    readonly property bool isBarVignette: themeRoot ? themeRoot.isBarVignette : false
+    readonly property bool isBarPill: false
+    readonly property bool isBarNotch: false
+    readonly property bool isBarVignette: true
     readonly property string currentSliderStyle: (themeRoot && themeRoot.sliderStyle) ? themeRoot.sliderStyle : "android17"
     property real demoSliderVal: 65
 
@@ -537,59 +537,12 @@ Item {
                         width: parent.width
                         spacing: 8
 
-                        // ── Pill Card (Floating Island) ──
-                        StyleOptionCard {
-                            title: "Pill (Floating Island)"
-                            subtitle: "Signature centered floating pill with rounded borders"
-                            badgeText: "Floating"
-                            isSelected: settingsSection.isBarPill
-                            onCardClicked: settingsSection.setShellStyle("pill")
-
-                            // Preview box: floating pill
-                            Rectangle {
-                                width: 70; height: 38; radius: 6
-                                color: Qt.rgba(settingsSection.inkCol.r, settingsSection.inkCol.g, settingsSection.inkCol.b, 0.08)
-                                border.width: 0
-                                clip: true
-                                Rectangle {
-                                    anchors.top: parent.top; anchors.topMargin: 4
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    width: 38; height: 7; radius: 3.5
-                                    color: settingsSection.isBarPill ? settingsSection.sealCol : settingsSection.inkCol
-                                }
-                            }
-                        }
-
-                        // ── Notch Card (Attached Bezel) ──
-                        StyleOptionCard {
-                            title: "Notch (Attached Bezel)"
-                            subtitle: "Flush against monitor edge with slanted bottom curves"
-                            badgeText: "Bezel"
-                            isSelected: settingsSection.isBarNotch
-                            onCardClicked: settingsSection.setShellStyle("notch")
-
-                            // Preview box: top notch flush to edge
-                            Rectangle {
-                                width: 70; height: 38; radius: 6
-                                color: Qt.rgba(settingsSection.inkCol.r, settingsSection.inkCol.g, settingsSection.inkCol.b, 0.08)
-                                border.width: 0
-                                clip: true
-                                Rectangle {
-                                    anchors.top: parent.top
-                                    anchors.horizontalCenter: parent.horizontalCenter
-                                    width: 44; height: 9
-                                    color: settingsSection.isBarNotch ? settingsSection.sealCol : settingsSection.inkCol
-                                    bottomLeftRadius: 5; bottomRightRadius: 5
-                                }
-                            }
-                        }
-
                         // ── Vignette Card (Cardless Edge Fade) ──
                         StyleOptionCard {
                             title: "Vignette (Cardless Edge)"
                             subtitle: "Dark edge gradient with floating cardless elements"
-                            badgeText: "Cardless"
-                            isSelected: settingsSection.isBarVignette
+                            badgeText: "Default"
+                            isSelected: true
                             onCardClicked: settingsSection.setShellStyle("vignette")
 
                             // Preview box: dark top gradient with floating element dots
@@ -612,9 +565,9 @@ Item {
                                     anchors.top: parent.top; anchors.topMargin: 4
                                     anchors.horizontalCenter: parent.horizontalCenter
                                     spacing: 6
-                                    Rectangle { width: 10; height: 3; radius: 1.5; color: settingsSection.isBarVignette ? settingsSection.sealCol : settingsSection.inkCol }
-                                    Rectangle { width: 14; height: 3; radius: 1.5; color: settingsSection.isBarVignette ? settingsSection.sealCol : settingsSection.inkCol }
-                                    Rectangle { width: 8; height: 3; radius: 1.5; color: settingsSection.isBarVignette ? settingsSection.sealCol : settingsSection.inkCol }
+                                    Rectangle { width: 10; height: 3; radius: 1.5; color: settingsSection.sealCol }
+                                    Rectangle { width: 14; height: 3; radius: 1.5; color: settingsSection.sealCol }
+                                    Rectangle { width: 8; height: 3; radius: 1.5; color: settingsSection.sealCol }
                                 }
                             }
                         }

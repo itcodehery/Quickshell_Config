@@ -38,149 +38,14 @@ Item {
             selectedTileId = tilesModel.get(0).id
         }
         recalculateGridLayout()
-        if (root && root.dashboardExpanded) {
-            startJarvisBoot()
-        }
     }
 
-    // ── Jarvis M3 Expressive Boot-Up Choreography ──
+    // ── Dashboard elements appear together with the container animation ──
     property real orbitalBootProgress: 1.0
     property real leftSlidersBoot: 1.0
     property real leftTilesBoot: 1.0
     property real mediaBoot: 1.0
     property real pomodoroBoot: 1.0
-
-    function startJarvisBoot() {
-        jarvisBootAnim.stop()
-        timeDateWidget.pillProgress = 0.0
-        timeDateWidget.pillTextProgress = 0.0
-        timeDateWidget.dateProgress = 0.0
-        timeDateWidget.dayPctProgress = 0.0
-        timeDateWidget.ticksProgress = 0.0
-        orbitalBootProgress = 0.0
-        leftSlidersBoot = 0.0
-        leftTilesBoot = 0.0
-        mediaBoot = 0.0
-        pomodoroBoot = 0.0
-        jarvisBootAnim.start()
-    }
-
-    ParallelAnimation {
-        id: jarvisBootAnim
-
-        // 1a. Clock Pill appears first (0ms)
-        NumberAnimation {
-            target: timeDateWidget
-            property: "pillProgress"
-            from: 0.0; to: 1.0
-            duration: 300
-            easing.type: Easing.OutBack
-            easing.overshoot: 1.12
-        }
-
-        // 1b. Clock time inside the pill appears next (180ms)
-        SequentialAnimation {
-            PauseAnimation { duration: 180 }
-            NumberAnimation {
-                target: timeDateWidget
-                property: "pillTextProgress"
-                from: 0.0; to: 1.0
-                duration: 280
-                easing.type: Easing.OutQuint
-            }
-        }
-
-        // 2a. Date fades in (350ms)
-        SequentialAnimation {
-            PauseAnimation { duration: 350 }
-            NumberAnimation {
-                target: timeDateWidget
-                property: "dateProgress"
-                from: 0.0; to: 1.0
-                duration: 260
-                easing.type: Easing.OutCubic
-            }
-        }
-
-        // 2b. Percent of day fades in next (490ms)
-        SequentialAnimation {
-            PauseAnimation { duration: 490 }
-            NumberAnimation {
-                target: timeDateWidget
-                property: "dayPctProgress"
-                from: 0.0; to: 1.0
-                duration: 260
-                easing.type: Easing.OutCubic
-            }
-        }
-
-        // 3. Clock second lines fade in clockwise one by one + orbital rings (620ms)
-        SequentialAnimation {
-            PauseAnimation { duration: 620 }
-            ParallelAnimation {
-                NumberAnimation {
-                    target: timeDateWidget
-                    property: "ticksProgress"
-                    from: 0.0; to: 1.0
-                    duration: 680
-                    easing.type: Easing.OutCubic
-                }
-                NumberAnimation {
-                    target: dashboardContent
-                    property: "orbitalBootProgress"
-                    from: 0.0; to: 1.0
-                    duration: 720
-                    easing.type: Easing.OutQuint
-                }
-            }
-        }
-
-        // 4. Left wing (sliders + pills/tiles) cascade in (1050ms, 1180ms)
-        SequentialAnimation {
-            PauseAnimation { duration: 1050 }
-            NumberAnimation {
-                target: dashboardContent
-                property: "leftSlidersBoot"
-                from: 0.0; to: 1.0
-                duration: 460
-                easing.type: Easing.OutQuint
-            }
-        }
-        SequentialAnimation {
-            PauseAnimation { duration: 1180 }
-            NumberAnimation {
-                target: dashboardContent
-                property: "leftTilesBoot"
-                from: 0.0; to: 1.0
-                duration: 460
-                easing.type: Easing.OutQuint
-            }
-        }
-
-        // 5. Media player shoots down from the back of the dashboard (1380ms)
-        SequentialAnimation {
-            PauseAnimation { duration: 1380 }
-            NumberAnimation {
-                target: dashboardContent
-                property: "mediaBoot"
-                from: 0.0; to: 1.0
-                duration: 480
-                easing.type: Easing.OutQuint
-            }
-        }
-
-        // 6. Pomodoro card appears last in the intro choreography (1620ms)
-        SequentialAnimation {
-            PauseAnimation { duration: 1620 }
-            NumberAnimation {
-                target: dashboardContent
-                property: "pomodoroBoot"
-                from: 0.0; to: 1.0
-                duration: 480
-                easing.type: Easing.OutQuint
-            }
-        }
-    }
 
     SpringPress {}
     MouseArea {
@@ -562,11 +427,6 @@ Item {
         function onDashboardDetailChanged() {
             if (dashboardContent.root && dashboardContent.activeDetailView !== dashboardContent.root.dashboardDetail) {
                 dashboardContent.activeDetailView = dashboardContent.root.dashboardDetail || ""
-            }
-        }
-        function onDashboardExpandedChanged() {
-            if (dashboardContent.root && dashboardContent.root.dashboardExpanded) {
-                dashboardContent.startJarvisBoot()
             }
         }
     }

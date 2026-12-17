@@ -11,11 +11,9 @@ Item {
     id: overlaysRoot
     required property var barSlot
     required property var island
-    required property var notifPeekTimer
     anchors.fill: parent
 
     property alias islandOsdItem: islandOsdItem
-    property alias islandNotifPeekItem: islandNotifPeekItem
     property alias islandDictationItem: islandDictationItem
     property alias islandChargingItem: islandChargingItem
     property alias islandPowerPeekItem: islandPowerPeekItem
@@ -32,7 +30,7 @@ Item {
         radius: height / 2
         color: "transparent"
         clip: true
-        opacity: overlaysRoot.island.islandCollapsedOpacity * overlaysRoot.island.osdProgress * (1.0 - overlaysRoot.island.notifPeekProgress) * (1.0 - overlaysRoot.island.dictationProgress) * (1.0 - overlaysRoot.island.chargingProgress)
+        opacity: overlaysRoot.island.islandCollapsedOpacity * overlaysRoot.island.osdProgress * (1.0 - overlaysRoot.island.dictationProgress) * (1.0 - overlaysRoot.island.chargingProgress)
         visible: opacity > 0.001
 
         readonly property bool muted: overlaysRoot.island.osdKind === "audio-muted"
@@ -186,203 +184,6 @@ Item {
                         font.weight: Font.DemiBold
                         visible: osdFillPill.width >= 52
                         Behavior on color { ColorAnimation { duration: 160 } }
-                    }
-                }
-            }
-        }
-    }
-
-    Rectangle {
-        id: islandNotifPeekItem
-        anchors.centerIn: parent
-
-        readonly property bool hasBody: overlaysRoot.island.notifPeekBody !== ""
-        readonly property real maxContentWidth: Math.min(540, overlaysRoot.barSlot.width - 60)
-        readonly property real desiredTextWidth: Math.max(headerRow.implicitWidth, Math.max(summaryText.implicitWidth, Math.min(380, bodyText.implicitWidth)))
-        readonly property real contentTargetWidth: 16 + (hasBody ? 38 : 24) + 12 + Math.max(160, desiredTextWidth) + 12 + 24 + 16
-        readonly property int desiredCardHeight: hasBody ? Math.max(70, notifContentCol.implicitHeight + 22) : 46
-
-        width: Math.min(maxContentWidth, Math.max(300, contentTargetWidth))
-        height: overlaysRoot.island.height
-        color: "transparent"
-        border.width: 0
-        clip: true
-        opacity: overlaysRoot.island.islandCollapsedOpacity * overlaysRoot.island.notifPeekProgress * (1.0 - overlaysRoot.island.dictationProgress) * (1.0 - overlaysRoot.island.chargingProgress)
-        visible: opacity > 0.001
-
-        transform: Translate {
-            y: (1.0 - overlaysRoot.island.notifPeekProgress) * (overlaysRoot.barSlot.root.barPosition === "bottom" ? 6 : -6)
-        }
-
-        HoverHandler {
-            id: peekHov
-            onHoveredChanged: {
-                if (hovered) {
-                    overlaysRoot.notifPeekTimer.stop()
-                } else if (overlaysRoot.island.notifPeekActive) {
-                    overlaysRoot.notifPeekTimer.interval = 2200
-                    overlaysRoot.notifPeekTimer.restart()
-                }
-            }
-        }
-
-        // Background click invokes notification action
-        MouseArea {
-            anchors.fill: parent
-            cursorShape: Qt.PointingHandCursor
-            onClicked: {
-                overlaysRoot.island.notifPeekActive = false
-                overlaysRoot.island.notifPeekProgress = 0.0
-                overlaysRoot.island.notifPeekStack = []
-                if (overlaysRoot.barSlot && overlaysRoot.barSlot.root) {
-                    overlaysRoot.barSlot.root.notifPeekActive = false
-                    overlaysRoot.barSlot.root.notifPeekStack = []
-                }
-                overlaysRoot.barSlot.root.invokeNotification(overlaysRoot.island.notifPeekId, overlaysRoot.island.notifPeekApp)
-            }
-        }
-
-        Row {
-            id: notifPeekContentRow
-            anchors.centerIn: parent
-            width: parent.width - 24
-            spacing: 12
-
-            // App icon / badge
-            Rectangle {
-                id: notifIconBadge
-                width: islandNotifPeekItem.hasBody ? 38 : 24
-                height: width
-                radius: islandNotifPeekItem.hasBody ? 11 : (height / 2)
-                clip: true
-                anchors.verticalCenter: parent.verticalCenter
-                color: Qt.rgba(overlaysRoot.barSlot.root.ink.r, overlaysRoot.barSlot.root.ink.g, overlaysRoot.barSlot.root.ink.b, 0.08)
-                border.width: 0
-
-                Image {
-                    id: notifImg
-                    anchors.fill: parent
-                    anchors.margins: islandNotifPeekItem.hasBody ? 4 : 2
-                    visible: overlaysRoot.island.notifPeekIcon !== "" && (overlaysRoot.island.notifPeekIcon.startsWith("file://") || overlaysRoot.island.notifPeekIcon.startsWith("/"))
-                    source: visible ? overlaysRoot.island.notifPeekIcon : ""
-                    fillMode: Image.PreserveAspectFit
-                    mipmap: true
-                    smooth: true
-                }
-
-                IconText {
-                    anchors.centerIn: parent
-                    visible: !notifImg.visible
-                    font.pixelSize: islandNotifPeekItem.hasBody ? 18 : 13
-                    color: overlaysRoot.barSlot.accent
-                    text: overlaysRoot.island.getNotifIcon(overlaysRoot.island.notifPeekApp, overlaysRoot.island.notifPeekIcon)
-                }
-            }
-
-            // Title + multi-line body column
-            Column {
-                id: notifContentCol
-                width: parent.width - notifIconBadge.width - notifCloseBtn.width - notifPeekContentRow.spacing * 2
-                anchors.verticalCenter: parent.verticalCenter
-                spacing: 2.5
-
-                // App / Category header row (when body is present)
-                Row {
-                    id: headerRow
-                    visible: islandNotifPeekItem.hasBody && overlaysRoot.island.notifPeekApp !== "" && overlaysRoot.island.notifPeekApp.toLowerCase() !== overlaysRoot.island.notifPeekSummary.toLowerCase()
-                    spacing: 6
-                    width: parent.width
-
-                    Text {
-                        text: overlaysRoot.barSlot.formatTitleCase(overlaysRoot.island.notifPeekApp.replace(/[-_]/g, " "))
-                        font.family: overlaysRoot.barSlot.root.barFont || "Google Sans"
-                        font.pixelSize: 10
-                        font.weight: Font.DemiBold
-                        color: overlaysRoot.barSlot.accent
-                        elide: Text.ElideRight
-                    }
-
-                    Text {
-                        text: "·"
-                        font.family: overlaysRoot.barSlot.root.barFont || "Google Sans"
-                        font.pixelSize: 10
-                        color: Qt.rgba(overlaysRoot.barSlot.root.ink.r, overlaysRoot.barSlot.root.ink.g, overlaysRoot.barSlot.root.ink.b, 0.4)
-                    }
-
-                    Text {
-                        text: "Just now"
-                        font.family: overlaysRoot.barSlot.root.barFont || "Google Sans"
-                        font.pixelSize: 10
-                        font.weight: Font.Medium
-                        color: Qt.rgba(overlaysRoot.barSlot.root.ink.r, overlaysRoot.barSlot.root.ink.g, overlaysRoot.barSlot.root.ink.b, 0.5)
-                    }
-                }
-
-                // Summary / Title
-                Text {
-                    id: summaryText
-                    text: overlaysRoot.barSlot.formatTitleCase(overlaysRoot.island.notifPeekSummary !== "" ? overlaysRoot.island.notifPeekSummary : overlaysRoot.island.notifPeekApp)
-                    font.family: overlaysRoot.barSlot.root.barFont || "Google Sans"
-                    font.pixelSize: islandNotifPeekItem.hasBody ? 13 : 12
-                    font.weight: Font.Bold
-                    color: overlaysRoot.barSlot.root.ink
-                    elide: Text.ElideRight
-                    maximumLineCount: 2
-                    wrapMode: Text.WordWrap
-                    width: parent.width
-                }
-
-                // Body / Description
-                Text {
-                    id: bodyText
-                    visible: islandNotifPeekItem.hasBody
-                    text: overlaysRoot.barSlot.formatNotificationBody(overlaysRoot.island.notifPeekBody)
-                    font.family: overlaysRoot.barSlot.root.barFont || "Google Sans"
-                    font.pixelSize: 11
-                    font.weight: Font.Normal
-                    lineHeight: 1.2
-                    color: Qt.rgba(overlaysRoot.barSlot.root.ink.r, overlaysRoot.barSlot.root.ink.g, overlaysRoot.barSlot.root.ink.b, 0.78)
-                    linkColor: overlaysRoot.barSlot.accent
-                    textFormat: Text.StyledText
-                    elide: Text.ElideRight
-                    maximumLineCount: 3
-                    wrapMode: Text.WordWrap
-                    width: parent.width
-                }
-            }
-
-            // Close button
-            Rectangle {
-                id: notifCloseBtn
-                width: 24
-                height: 24
-                radius: 12
-                anchors.verticalCenter: parent.verticalCenter
-                color: closeHov.hovered ? Qt.rgba(overlaysRoot.barSlot.root.ink.r, overlaysRoot.barSlot.root.ink.g, overlaysRoot.barSlot.root.ink.b, 0.12) : "transparent"
-                border.width: 0
-                Behavior on color { ColorAnimation { duration: 150 } }
-
-                IconText {
-                    anchors.centerIn: parent
-                    text: "close"
-                    font.pixelSize: 13
-                    color: Qt.rgba(overlaysRoot.barSlot.root.ink.r, overlaysRoot.barSlot.root.ink.g, overlaysRoot.barSlot.root.ink.b, closeHov.hovered ? 0.95 : 0.45)
-                    Behavior on color { ColorAnimation { duration: 150 } }
-                }
-
-                HoverHandler { id: closeHov }
-
-                MouseArea {
-                    anchors.fill: parent
-                    cursorShape: Qt.PointingHandCursor
-                    onClicked: {
-                        overlaysRoot.island.notifPeekActive = false
-                        overlaysRoot.island.notifPeekProgress = 0.0
-                        overlaysRoot.island.notifPeekStack = []
-                        if (overlaysRoot.barSlot && overlaysRoot.barSlot.root) {
-                            overlaysRoot.barSlot.root.notifPeekActive = false
-                            overlaysRoot.barSlot.root.notifPeekStack = []
-                        }
                     }
                 }
             }
