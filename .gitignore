@@ -2,6 +2,8 @@
 *.qmlc
 *.jsc
 *.qsb
+# Keep precompiled shaders shipped with nandoroid-shell
+!nandoroid/**/*.qsb
 
 # Backup files
 *.bak

@@ -17,7 +17,7 @@ Column {
     readonly property color paperCol: (root && root.paper) ? root.paper : "#111318"
     readonly property color sealCol: (root && root.seal) ? root.seal : "#22d3ee"
     readonly property color color03Col: (root && root.color03) ? root.color03 : "#10b981"
-    readonly property string barFontFam: (root && root.barFont) ? root.barFont : "Google Sans"
+    readonly property string barFontFam: (root && root.barFont) ? root.barFont : "Plus Jakarta Sans"
 
     readonly property color onSealCol: {
         var luma = sealCol.r * 0.299 + sealCol.g * 0.587 + sealCol.b * 0.114

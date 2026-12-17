@@ -17,7 +17,7 @@ Item {
     readonly property color sealCol: (root && root.seal) ? root.seal : "#22d3ee"
     readonly property color color01Col: (root && root.color01) ? root.color01 : "#f59e0b"
     readonly property color color03Col: (root && root.color03) ? root.color03 : "#10b981"
-    readonly property string barFontFam: (root && root.barFont) ? root.barFont : "Google Sans"
+    readonly property string barFontFam: (root && root.barFont) ? root.barFont : "Plus Jakarta Sans"
 
     // ── SLIDERS (Original StyledSliderTrack paired with M3E Morphing Orbs) ──
     Column {

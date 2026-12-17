@@ -364,7 +364,7 @@ Item {
                     width: parent.width
                     text: mediaWithLyricsGroup.trackTitleOnly
                     color: mediaWithLyricsGroup.inkCol
-                    font.family: "Google Sans"
+                    font.family: "Plus Jakarta Sans"
                     font.pixelSize: minimalView.showLyricLine ? 14 : 15
                     font.weight: Font.Bold
                     elide: Text.ElideRight
@@ -376,7 +376,7 @@ Item {
                     visible: mediaWithLyricsGroup.trackArtistOnly !== ""
                     text: mediaWithLyricsGroup.trackArtistOnly
                     color: mediaWithLyricsGroup.subInkCol
-                    font.family: "Google Sans"
+                    font.family: "Plus Jakarta Sans"
                     font.pixelSize: minimalView.showLyricLine ? 11 : 12
                     font.weight: Font.DemiBold
                     elide: Text.ElideRight
@@ -389,7 +389,7 @@ Item {
                     visible: minimalView.showLyricLine
                     text: mediaWithLyricsGroup.currentLyricText
                     color: mediaWithLyricsGroup.accentCol
-                    font.family: "Google Sans"
+                    font.family: "Plus Jakarta Sans"
                     font.pixelSize: 11
                     font.weight: Font.Bold
                     elide: Text.ElideRight
@@ -428,7 +428,7 @@ Item {
                             width: parent.width
                             text: mediaWithLyricsGroup.trackTitleOnly
                             color: mediaWithLyricsGroup.inkCol
-                            font.family: "Google Sans"
+                            font.family: "Plus Jakarta Sans"
                             font.pixelSize: 15
                             font.weight: Font.Bold
                             elide: Text.ElideRight
@@ -440,7 +440,7 @@ Item {
                             visible: mediaWithLyricsGroup.trackArtistOnly !== ""
                             text: mediaWithLyricsGroup.trackArtistOnly
                             color: mediaWithLyricsGroup.subInkCol
-                            font.family: "Google Sans"
+                            font.family: "Plus Jakarta Sans"
                             font.pixelSize: 12
                             font.weight: Font.Medium
                             elide: Text.ElideRight
@@ -489,7 +489,7 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: floatTogglePill.isFloating ? "Floating" : "Lyrics"
                                     color: floatTogglePill.isFloating ? mediaWithLyricsGroup.onAccentCol : mediaWithLyricsGroup.inkCol
-                                    font.family: "Google Sans"
+                                    font.family: "Plus Jakarta Sans"
                                     font.pixelSize: 11
                                     font.weight: Font.DemiBold
                                 }
@@ -537,7 +537,7 @@ Item {
                                     anchors.verticalCenter: parent.verticalCenter
                                     text: (audioData && audioData.volume !== undefined) ? (Math.round(audioData.volume) + "%") : "Audio"
                                     color: mediaWithLyricsGroup.inkCol
-                                    font.family: "Google Sans"
+                                    font.family: "Plus Jakarta Sans"
                                     font.pixelSize: 11
                                     font.weight: Font.DemiBold
                                 }
@@ -594,7 +594,7 @@ Item {
                         width: 34
                         text: scrubberRow.elapsedStr
                         color: mediaWithLyricsGroup.subInkCol
-                        font.family: "Google Sans"
+                        font.family: "Plus Jakarta Sans"
                         font.pixelSize: 10
                         font.weight: Font.DemiBold
                     }
@@ -607,7 +607,7 @@ Item {
                         horizontalAlignment: Text.AlignRight
                         text: scrubberRow.remainingStr
                         color: mediaWithLyricsGroup.subInkCol
-                        font.family: "Google Sans"
+                        font.family: "Plus Jakarta Sans"
                         font.pixelSize: 10
                         font.weight: Font.DemiBold
                     }
@@ -794,7 +794,7 @@ Item {
                                     text: mediaWithLyricsGroup.playerDisplayName
                                     color: mediaWithLyricsGroup.inkCol
                                     opacity: 0.88
-                                    font.family: "Google Sans"
+                                    font.family: "Plus Jakarta Sans"
                                     font.pixelSize: 11
                                     font.weight: Font.DemiBold
                                 }
@@ -816,7 +816,7 @@ Item {
                             text: mediaWithLyricsGroup.currentLyricText
                             color: mediaWithLyricsGroup.accentCol
                             opacity: 0.90
-                            font.family: "Google Sans"
+                            font.family: "Plus Jakarta Sans"
                             font.pixelSize: 11
                             font.weight: Font.Medium
                             font.italic: true

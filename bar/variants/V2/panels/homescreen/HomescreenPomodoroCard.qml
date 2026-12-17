@@ -45,7 +45,7 @@ Rectangle {
         var luma = accentCol.r * 0.299 + accentCol.g * 0.587 + accentCol.b * 0.114
         return luma > 0.55 ? "#121212" : "#ffffff"
     }
-    readonly property string barFontFam: (root && root.barFont) ? root.barFont : "Google Sans"
+    readonly property string barFontFam: (root && root.barFont) ? root.barFont : "Plus Jakarta Sans"
 
     radius: isExpanded ? 24 : 18
     border.width: 0

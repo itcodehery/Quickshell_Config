@@ -134,7 +134,7 @@ Item {
                         function pad(n) { return n < 10 ? "0" + n : String(n) }
                         return h > 0 ? (h + ":" + pad(m) + ":" + pad(s)) : (pad(m) + ":" + pad(s))
                     }
-                    font.family: "Google Sans"
+                    font.family: "Plus Jakarta Sans"
                     font.pixelSize: 11
                     font.weight: Font.DemiBold
                     color: collapsedRoot.barSlot.root.timerPaused

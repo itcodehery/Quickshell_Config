@@ -283,7 +283,7 @@ PanelWindow {
                         Text {
                             width: parent.width
                             text: card.titleText
-                            font.family: notifWin.root.barFont || "Google Sans"
+                            font.family: notifWin.root.barFont || "Plus Jakarta Sans"
                             font.pixelSize: 13
                             font.weight: Font.Bold
                             color: notifWin.root.ink
@@ -296,7 +296,7 @@ PanelWindow {
                             width: parent.width
                             visible: card.hasSubtitle
                             text: card.subtitleText
-                            font.family: notifWin.root.barFont || "Google Sans"
+                            font.family: notifWin.root.barFont || "Plus Jakarta Sans"
                             font.pixelSize: 12
                             font.weight: Font.Normal
                             lineHeight: 1.2

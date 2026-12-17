@@ -20,7 +20,7 @@ Rectangle {
     readonly property color inkCol: (root && root.ink) ? root.ink : "#ffffff"
     readonly property color sealCol: (root && root.seal) ? root.seal : "#22d3ee"
     readonly property color bgCol: (root && root.bg) ? root.bg : "#141818"
-    readonly property string barFontFam: (root && root.barFont) ? root.barFont : "Google Sans"
+    readonly property string barFontFam: (root && root.barFont) ? root.barFont : "Plus Jakarta Sans"
     readonly property color onSealCol: {
         var luma = sealCol.r * 0.299 + sealCol.g * 0.587 + sealCol.b * 0.114
         return luma > 0.55 ? "#121212" : "#ffffff"

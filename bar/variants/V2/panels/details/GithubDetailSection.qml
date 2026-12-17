@@ -17,7 +17,7 @@ Item {
     readonly property color inkCol: (root && root.ink) ? root.ink : "#ffffff"
     readonly property color paperCol: (root && root.paper) ? root.paper : "#111318"
     readonly property color sealCol: (root && root.seal) ? root.seal : "#22d3ee"
-    readonly property string barFontFam: (root && root.barFont) ? root.barFont : "Google Sans"
+    readonly property string barFontFam: (root && root.barFont) ? root.barFont : "Plus Jakarta Sans"
     readonly property string ghUser: "itcodehery"
 
     readonly property color onSealCol: {
