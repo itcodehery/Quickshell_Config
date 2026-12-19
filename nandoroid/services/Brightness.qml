@@ -261,6 +261,38 @@ Singleton {
             root.decreaseBrightness()
         }
 
+        function incrementPrecise() {
+            const focusedName = Hyprland.focusedMonitor?.name;
+            const monitor = monitors.find(m => focusedName === m.screen.name) ?? monitors[0];
+            if (Hyprsunset.gamma !== 100) {
+                Hyprsunset.setGamma(Hyprsunset.gamma + 0.01 * (100 - Hyprsunset.gammaLowerLimit));
+                return;
+            }
+            if (monitor)
+                monitor.setBrightness(monitor.brightness + 0.01);
+        }
+
+        function decrementPrecise() {
+            const focusedName = Hyprland.focusedMonitor?.name;
+            const monitor = monitors.find(m => focusedName === m.screen.name) ?? monitors[0];
+            if (monitor && monitor.brightness > 0)
+                monitor.setBrightness(monitor.brightness - 0.01);
+            else
+                Hyprsunset.setGamma(Hyprsunset.gamma - 0.01 * (100 - Hyprsunset.gammaLowerLimit));
+        }
+
+        function setPercent(pct: string) {
+            const val = parseFloat(pct);
+            if (isNaN(val)) return;
+            const focusedName = Hyprland.focusedMonitor?.name;
+            const monitor = monitors.find(m => focusedName === m.screen.name) ?? monitors[0];
+            if (!monitor) return;
+            if (Hyprsunset.gamma !== 100 && val > 0) {
+                Hyprsunset.setGamma(100);
+            }
+            monitor.setBrightness(Math.max(0.01, Math.min(1.0, val / 100.0)));
+        }
+
         function show() {
             root.brightnessUpdated()
         }

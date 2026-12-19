@@ -33,6 +33,20 @@ import Quickshell.Io
                         m.push({ name: I18nService.tr("Online Walls"), icon: "public", id: "online", tooltip: I18nService.tr("Browse Wallhaven and NA-ive Walls") });
                         m.push({ name: I18nService.tr("Favourites"), icon: "favorite", id: "fav", tooltip: I18nService.tr("View your favorite wallpapers") });
                         
+                        if (OmarchyThemeService.enabled) {
+                            const themeLabel = OmarchyThemeService.currentThemeName !== ""
+                                ? I18nService.tr("Browse wallpapers for %1").replace("%1", OmarchyThemeService.currentThemeName)
+                                : I18nService.tr("Browse current theme wallpapers");
+                            m.push({
+                                name: I18nService.tr("Current Theme"),
+                                icon: "palette",
+                                id: "local",
+                                path: Wallpapers.currentThemeDir,
+                                isCurrentTheme: true,
+                                tooltip: themeLabel
+                            });
+                        }
+
                         m.push({ name: "Home", icon: "home", id: "local", path: Directories.home, tooltip: I18nService.tr("Browse wallpapers in %1").replace("%1", "Home") });
                         m.push({ name: "Pictures", icon: "image", id: "local", path: Directories.pictures, tooltip: I18nService.tr("Browse wallpapers in %1").replace("%1", "Pictures") });
                         m.push({ name: "Wallpapers", icon: "wallpaper", id: "local", path: Directories.home + "/Pictures/Wallpapers", tooltip: I18nService.tr("Browse wallpapers in %1").replace("%1", "Wallpapers") });
@@ -69,7 +83,12 @@ import Quickshell.Io
                         else if (item.id === "fav") mainSelector.switchMode("fav");
                         else if (item.id === "local") {
                             mainSelector.switchMode("local");
-                            Wallpapers.directory = "file://" + mainSelector.normalizePath(item.path);
+                            const targetUrl = "file://" + mainSelector.normalizePath(item.path);
+                            if (Wallpapers.directory.toString() === targetUrl) {
+                                Wallpapers.reloadFolder();
+                            } else {
+                                Wallpapers.directory = targetUrl;
+                            }
                         }
                         else if (item.id === "add") Wallpapers.browseFolder();
                     }

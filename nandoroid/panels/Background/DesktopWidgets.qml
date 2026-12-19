@@ -48,14 +48,16 @@ Variants {
         color: "transparent"
         visible: !GlobalStates.screenLocked && !forceHideTimer.running
 
-        // Mouse region masking: Capture input based on interaction setting
+        // Mouse region masking: Capture input based on interaction setting.
+        // Including widgetRoot.visible forces a fresh Wayland input region commit
+        // whenever forceTop() unmaps and remaps the surface.
         mask: Region {
-            item: widgetRoot.shouldInteract ? gestureArea : null
+            item: (widgetRoot.visible && widgetRoot.shouldInteract) ? gestureArea : null
         }
 
         Timer {
             id: forceHideTimer
-            interval: 100
+            interval: 60
             repeat: false
         }
 
@@ -72,9 +74,39 @@ Variants {
 
         Timer {
             id: delayedRefreshTimer
-            interval: 2500 // 2.5 seconds - enough for wallpaper engine to init
+            interval: 2500 // 2.5 seconds - enough for wallpaper engine / OWE to init
             repeat: false
             onTriggered: widgetRoot.forceTop()
+        }
+
+        // Re-surface above Omarchy's WlrLayer.Bottom click-catcher / intro cover
+        // immediately whenever Hyprland opens or closes omarchy-background / owe-background.
+        Timer {
+            id: layerRaiseDebounce
+            interval: 80
+            repeat: false
+            onTriggered: widgetRoot.forceTop()
+        }
+
+        Component.onCompleted: layerRaiseDebounce.restart()
+
+        Connections {
+            target: Hyprland
+            function onRawEvent(event) {
+                if (!event) return;
+                if (event.name !== "openlayer" && event.name !== "closelayer") return;
+                const ns = (event.data || "").trim();
+                if (ns === "omarchy-background" || ns === "owe-background") {
+                    layerRaiseDebounce.restart();
+                }
+            }
+        }
+
+        Connections {
+            target: OmarchyThemeService
+            function onThemeReloaded() { layerRaiseDebounce.restart(); }
+            function onCurrentThemeNameChanged() { layerRaiseDebounce.restart(); }
+            function onCurrentWallpaperPathChanged() { layerRaiseDebounce.restart(); }
         }
 
         Connections {

@@ -98,6 +98,9 @@ Item {
     
     onVisibleChanged: {
         if (visible) {
+            if (!liveMode && !onlineMode && !favMode) {
+                Wallpapers.reloadFolder();
+            }
             gridComponent.focusGrid();
         } else {
             mainSelector.cheatsheetOpen = false;

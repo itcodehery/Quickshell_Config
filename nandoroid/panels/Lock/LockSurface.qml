@@ -50,11 +50,38 @@ MouseArea {
     onPositionChanged: (mouse) => { if (!AlarmService.ringing) forceFieldFocus() }
 
     property bool ctrlHeld: false
+    readonly property bool passwordBoxShown: root.context.currentText.length > 0
+        || root.context.unlockInProgress
+        || GlobalStates.screenUnlockFailed
+
+    Timer {
+        id: failureHideTimer
+        interval: 2600
+        onTriggered: {
+            if (root.context.currentText.length === 0 && !root.context.unlockInProgress) {
+                GlobalStates.screenUnlockFailed = false
+                root.context.showFailure = false
+            }
+        }
+    }
+
+    Connections {
+        target: GlobalStates
+        function onScreenUnlockFailedChanged() {
+            if (GlobalStates.screenUnlockFailed) failureHideTimer.restart()
+            else failureHideTimer.stop()
+        }
+    }
+
     Keys.onPressed: event => {
         if (event.key === Qt.Key_Control) root.ctrlHeld = true
         if (AlarmService.ringing) return // alarm card owns the keyboard while ringing
         root.context.resetClearTimer()
-        if (event.key === Qt.Key_Escape)  root.context.currentText = ""
+        if (event.key === Qt.Key_Escape) {
+            root.context.currentText = ""
+            GlobalStates.screenUnlockFailed = false
+            root.context.showFailure = false
+        }
         forceFieldFocus()
     }
     Keys.onReleased: event => {
@@ -1331,20 +1358,30 @@ MouseArea {
     // ── Media Card ──
     MediaCard {
         id: lockMediaCard
+        z: 20
         showVisualizer: false
         isLockscreen: true
         lockLyricsActive: root.lockLyricsVisible
         onLockLyricsToggled: root.lockLyricsVisible = !root.lockLyricsVisible
         isLockWaveActive: root.shouldVisualize // wavy on when big visualizer on, flat cheap when off
-        anchors.bottom: bottomIsland.top
-        anchors.bottomMargin: 24 * Appearance.effectiveScale
+        anchors.bottom: parent.bottom
+        anchors.bottomMargin: root.passwordBoxShown
+            ? (bottomIsland.height + (52 * Appearance.effectiveScale))
+            : (36 * Appearance.effectiveScale)
         anchors.horizontalCenter: parent.horizontalCenter
         width: Math.min(400 * Appearance.effectiveScale, parent.width * 0.9)
         scale: root.islandScale
         opacity: (Config.ready && Config.options.lock.showMediaCard) ? root.islandOpacity * (MprisController.activePlayer ? 1 : 0) : 0
         visible: opacity > 0
-        y: root.islandYOffset
-        
+        transform: Translate { y: root.islandYOffset }
+
+        Behavior on anchors.bottomMargin {
+            NumberAnimation {
+                duration: 360
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1, 1]
+            }
+        }
         Behavior on opacity { NumberAnimation { duration: 300 } }
     }
 
@@ -1375,9 +1412,12 @@ MouseArea {
         }
     }
 
-    // ── Bottom Island (Password Only) ──
+    // ── Bottom Island (Dynamic Password Pill — appears while typing) ──
     Pill {
         id: bottomIsland
+        // Drop behind MediaCard when hidden so media controls stay clickable,
+        // while keeping visible: true so passwordInput never loses keyboard focus.
+        z: root.passwordBoxShown ? 25 : -2
         anchors {
             horizontalCenter: parent.horizontalCenter
             bottom: parent.bottom
@@ -1386,9 +1426,27 @@ MouseArea {
         
         // Match MediaCard width with responsiveness
         implicitWidth: Math.min(400 * Appearance.effectiveScale, parent.width * 0.9)
-        scale: root.islandScale
-        opacity: root.islandOpacity
-        y: root.islandYOffset
+        scale: root.passwordBoxShown ? root.islandScale : 0.92
+        opacity: root.passwordBoxShown ? root.islandOpacity : 0
+        transform: Translate {
+            y: root.islandYOffset + (root.passwordBoxShown ? 0 : (28 * Appearance.effectiveScale))
+            Behavior on y {
+                NumberAnimation {
+                    duration: 360
+                    easing.type: Easing.BezierSpline
+                    easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1, 1]
+                }
+            }
+        }
+
+        Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
+        Behavior on scale {
+            NumberAnimation {
+                duration: 340
+                easing.type: Easing.BezierSpline
+                easing.bezierCurve: [0.22, 1.0, 0.36, 1.0, 1, 1]
+            }
+        }
 
         // Fingerprint
         Loader {
@@ -1489,7 +1547,7 @@ MouseArea {
                 ? Appearance.lockM3colors.m3surfaceContainerHigh
                 : Qt.darker(Appearance.lockM3colors.m3primary, 1.1)
 
-            enabled: !root.context.unlockInProgress
+            enabled: root.passwordBoxShown && !root.context.unlockInProgress
             onClicked: root.context.tryUnlock()
 
             MaterialSymbol {

@@ -32,6 +32,8 @@ Singleton {
     property bool loadingThemes: false
     property string applyingTheme: ""
 
+    signal themeReloaded()
+
     readonly property string themeScannerScript: Quickshell.shellPath("scripts") + "/omarchy_themes.py"
 
     function refreshThemes() {
@@ -485,6 +487,7 @@ Singleton {
             // omarchy-theme-set updates the background symlink slightly after
             // theme.name / theme.generation; re-read it once it settles.
             backgroundFollowupTimer.restart();
+            root.themeReloaded();
         }
     }
 

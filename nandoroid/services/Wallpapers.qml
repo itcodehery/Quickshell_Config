@@ -9,8 +9,15 @@ Singleton {
     id: root
     
     // Directory to scan for wallpapers
-    property url directory: Qt.resolvedUrl(Directories.home + "/Pictures/Wallpapers")
+    readonly property string currentThemeDir: OmarchyThemeService.omarchyCurrentRoot + "/theme/backgrounds"
+    property url directory: Qt.resolvedUrl(OmarchyThemeService.enabled ? currentThemeDir : (Directories.home + "/Pictures/Wallpapers"))
     property string searchQuery: ""
+    property bool _reloadingFolder: false
+
+    function reloadFolder() {
+        _reloadingFolder = true;
+        Qt.callLater(() => { _reloadingFolder = false; });
+    }
     
     readonly property list<string> imagePatterns: ["*.jpg", "*.jpeg", "*.png", "*.webp", "*.avif"]
 
@@ -739,17 +746,9 @@ Singleton {
     property alias folderModel: model
     FolderListModel {
         id: model
-        folder: {
-            if (OmarchyThemeService.enabled && OmarchyThemeService.omarchyCurrentRoot !== "") {
-                return "file://" + OmarchyThemeService.omarchyCurrentRoot + "/theme/backgrounds";
-            }
-            if (!root._autoCycleEnabled || root._autoCycleDirectory === "") return root.directory;
-            let dir = root._autoCycleDirectory;
-            if (!dir.startsWith("file://")) dir = "file://" + dir;
-            return dir;
-        }
+        folder: root._reloadingFolder ? "" : root.directory
         onFolderChanged: {
-            if (root._autoCycleEnabled && !OmarchyThemeService.enabled) {
+            if (root._autoCycleEnabled && !OmarchyThemeService.enabled && !root._reloadingFolder) {
                 root.autoCyclePending = true;
                 // If the folder changed, we might need to re-trigger the cycle
                 autoCycleStartTimer.restart();
@@ -806,6 +805,24 @@ Singleton {
     Component.onCompleted: {
         if (Config.ready) {
             root.syncSettings();
+        }
+    }
+
+    Connections {
+        target: OmarchyThemeService
+        function onThemeReloaded() {
+            const cur = root.directory.toString();
+            const themeUrl = "file://" + root.currentThemeDir;
+            if (cur === themeUrl || cur === themeUrl + "/") {
+                root.reloadFolder();
+            }
+        }
+        function onCurrentThemeNameChanged() {
+            const cur = root.directory.toString();
+            const themeUrl = "file://" + root.currentThemeDir;
+            if (cur === themeUrl || cur === themeUrl + "/") {
+                root.reloadFolder();
+            }
         }
     }
 
