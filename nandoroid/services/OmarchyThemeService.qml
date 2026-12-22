@@ -31,8 +31,18 @@ Singleton {
     property var availableThemes: []
     property bool loadingThemes: false
     property string applyingTheme: ""
+    property var availableWallpapers: []
+    property bool loadingWallpapers: false
+    property string applyingWallpaper: ""
+
+    property bool _hasInitialTheme: false
+    property bool _hasInitialWallpaper: false
+    property double _lastThemeSwitchTime: 0
+    property string _lastVisualWallpaperPath: ""
 
     signal themeReloaded()
+    signal themeSwitchVisual(var themeData)
+    signal wallpaperSwitchVisual(string path, string themeName)
 
     readonly property string themeScannerScript: Quickshell.shellPath("scripts") + "/omarchy_themes.py"
 
@@ -40,6 +50,23 @@ Singleton {
         loadingThemes = true;
         themeListProc.running = false;
         themeListProc.running = true;
+    }
+
+    function _findThemeMeta(slug) {
+        const list = root.availableThemes || [];
+        for (let i = 0; i < list.length; i++) {
+            if (list[i].slug === slug) return list[i];
+        }
+        const pretty = String(slug || "").split(/[-_]+/).filter(Boolean).map(p => p.charAt(0).toUpperCase() + p.slice(1)).join(" ");
+        return {
+            slug: slug,
+            name: pretty || slug,
+            bg: Appearance.m3colors ? Appearance.m3colors.m3surface : "#181715",
+            accent: Appearance.colors ? Appearance.colors.colPrimary : "#de7e3b",
+            secondary: Appearance.colors ? Appearance.colors.colSecondary : "#888888",
+            isDark: true,
+            preview: ""
+        };
     }
 
     function applyOmarchyTheme(slug) {
@@ -50,8 +77,26 @@ Singleton {
             }
         }
         applyingTheme = slug;
+        _lastThemeSwitchTime = Date.now();
         applyClearTimer.restart();
+        themeSwitchVisual(_findThemeMeta(slug));
         Quickshell.execDetached(["omarchy-theme-set", slug]);
+    }
+
+    function refreshWallpapers() {
+        loadingWallpapers = true;
+        wallpaperListProc.running = false;
+        wallpaperListProc.running = true;
+    }
+
+    function applyOmarchyWallpaper(path) {
+        if (!path || path === "") return;
+        const cleanPath = String(path).replace(/^file:\/\//, "");
+        applyingWallpaper = cleanPath;
+        _lastVisualWallpaperPath = cleanPath;
+        applyWallpaperClearTimer.restart();
+        wallpaperSwitchVisual("file://" + cleanPath, root.currentThemeName);
+        Quickshell.execDetached(["omarchy-theme-bg-set", cleanPath]);
     }
 
     readonly property string themeGenerationPath: omarchyCurrentRoot + "/theme.generation"
@@ -524,8 +569,15 @@ Singleton {
         onLoaded: {
             const name = text().trim();
             if (name !== "") {
+                const changed = root.currentThemeName !== "" && root.currentThemeName !== name;
                 root.currentThemeName = name;
                 if (root.applyingTheme === name) root.applyingTheme = "";
+                if (changed && root._hasInitialTheme && (Date.now() - root._lastThemeSwitchTime) > 2500) {
+                    root._lastThemeSwitchTime = Date.now();
+                    root.themeSwitchVisual(root._findThemeMeta(name));
+                }
+                root._hasInitialTheme = true;
+                root.refreshWallpapers();
             }
             if (root.enabled) reloadDebounce.restart();
         }
@@ -562,7 +614,16 @@ Singleton {
                     || lower.endsWith(".png") || lower.endsWith(".webp") || lower.endsWith(".avif");
                 if (isStaticImage) {
                     const targetUrl = "file://" + resolved;
+                    const changed = root.currentWallpaperPath !== "" && root.currentWallpaperPath !== targetUrl;
                     root.currentWallpaperPath = targetUrl;
+                    if (root.applyingWallpaper === resolved) root.applyingWallpaper = "";
+                    if (changed && root._hasInitialWallpaper
+                        && (Date.now() - root._lastThemeSwitchTime) > 2500
+                        && root._lastVisualWallpaperPath !== resolved) {
+                        root._lastVisualWallpaperPath = resolved;
+                        root.wallpaperSwitchVisual(targetUrl, root.currentThemeName);
+                    }
+                    root._hasInitialWallpaper = true;
                     if (Config.ready && Config.options.appearance && Config.options.appearance.background) {
                         if (Config.options.appearance.background.wallpaperPath !== targetUrl) {
                             Config.options.appearance.background.wallpaperPath = targetUrl;
@@ -606,6 +667,56 @@ Singleton {
         interval: 8000
         repeat: false
         onTriggered: root.applyingTheme = ""
+    }
+
+    Timer {
+        id: applyWallpaperClearTimer
+        interval: 5000
+        repeat: false
+        onTriggered: root.applyingWallpaper = ""
+    }
+
+    Process {
+        id: wallpaperListProc
+        command: [
+            "python3", "-c",
+            "import json, os, re, sys\n" +
+            "root_dir, theme_name = sys.argv[1], sys.argv[2]\n" +
+            "exts = ('.jpg', '.jpeg', '.png', '.webp', '.avif', '.bmp', '.gif')\n" +
+            "dirs = [\n" +
+            "    os.path.expanduser(os.path.join('~/.config/omarchy/backgrounds', theme_name)) if theme_name else '',\n" +
+            "    os.path.join(root_dir, 'theme', 'backgrounds'),\n" +
+            "]\n" +
+            "seen, out = set(), []\n" +
+            "for d in dirs:\n" +
+            "    if not d or not os.path.isdir(d): continue\n" +
+            "    for entry in sorted(os.listdir(d)):\n" +
+            "        if not entry.lower().endswith(exts): continue\n" +
+            "        full = os.path.realpath(os.path.join(d, entry))\n" +
+            "        if full in seen or not os.path.isfile(full): continue\n" +
+            "        seen.add(full)\n" +
+            "        stem = os.path.splitext(entry)[0]\n" +
+            "        stem = re.sub(r'^\\d+[-_\\s]*', '', stem)\n" +
+            "        label = ' '.join(p.capitalize() for p in re.split(r'[-_]+', stem) if p) or entry\n" +
+            "        out.append({'name': label, 'file': entry, 'path': full, 'url': 'file://' + full})\n" +
+            "print(json.dumps(out))\n",
+            root.omarchyCurrentRoot,
+            root.currentThemeName
+        ]
+        stdout: StdioCollector {
+            onStreamFinished: {
+                root.loadingWallpapers = false;
+                try {
+                    const parsed = JSON.parse(this.text);
+                    if (Array.isArray(parsed)) root.availableWallpapers = parsed;
+                } catch (e) {
+                    console.warn("[OmarchyThemeService] Failed to parse wallpaper list:", e);
+                }
+            }
+        }
+        onExited: (exitCode) => {
+            if (exitCode !== 0) root.loadingWallpapers = false;
+        }
     }
 
     onEnabledChanged: {

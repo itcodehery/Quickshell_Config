@@ -49,6 +49,7 @@ Singleton {
     property bool dashboardOpen: false
     property int dashboardTab: 0
     property int _pendingDashboardTab: -1
+    property string themesSubTab: "themes" // "themes" | "wallpapers"
 
     function openDashboardTab(tabIndex) {
         if (dashboardOpen) {
@@ -66,6 +67,20 @@ Singleton {
             dashboardOpen = false;
         } else {
             openDashboardTab(tabIndex);
+        }
+    }
+
+    function openDashboardThemes(subTab) {
+        themesSubTab = subTab || "themes";
+        openDashboardTab(4);
+    }
+
+    function toggleDashboardThemes(subTab) {
+        const targetSub = subTab || "themes";
+        if (dashboardOpen && dashboardTab === 4 && themesSubTab === targetSub) {
+            dashboardOpen = false;
+        } else {
+            openDashboardThemes(targetSub);
         }
     }
     property bool systemMonitorOpen: false

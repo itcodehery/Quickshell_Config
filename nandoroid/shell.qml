@@ -12,6 +12,7 @@ import "panels/NotificationCenter"
 import "panels/QuickSettings"
 import "panels/QuickActions"
 import "panels/WallpaperSelector"
+import "panels/ThemeSwitch"
 import "panels/Background"
 import "panels/NotificationPopup"
 import "panels/OSD"
@@ -104,6 +105,7 @@ ShellRoot {
 
     // ── Phase 6: Wallpaper Selector & Screen Decor ──
     Loader { active: Config.ready && Config.options.system ? (Config.options.system.unloadInactivePanels ? GlobalStates.wallpaperSelectorOpen : true) : true; asynchronous: false; sourceComponent: WallpaperSelector {} }
+    ThemeSwitchOverlay {}
     ScreenCorners {}
 
     IpcHandler {
@@ -275,8 +277,10 @@ ShellRoot {
         function open() { GlobalStates.dashboardOpen = true }
         function close() { GlobalStates.dashboardOpen = false }
         function toggle() { GlobalStates.dashboardOpen = !GlobalStates.dashboardOpen }
-        function themes() { GlobalStates.openDashboardTab(4) }
-        function toggleThemes() { GlobalStates.toggleDashboardTab(4) }
+        function themes() { GlobalStates.openDashboardThemes("themes") }
+        function toggleThemes() { GlobalStates.toggleDashboardThemes("themes") }
+        function wallpapers() { GlobalStates.openDashboardThemes("wallpapers") }
+        function toggleWallpapers() { GlobalStates.toggleDashboardThemes("wallpapers") }
     }
 
     // ==========================================

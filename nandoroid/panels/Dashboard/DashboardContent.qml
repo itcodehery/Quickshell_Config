@@ -61,7 +61,7 @@ Item {
         const skipFocus = root._skipThemesAutoFocus
         root._skipThemesAutoFocus = false
         if (!skipFocus && currentTab === 4 && GlobalStates.dashboardOpen && themesLoader.item) {
-            Qt.callLater(() => { if (themesLoader.item) themesLoader.item.focusSearch() })
+            Qt.callLater(() => { if (themesLoader.item) themesLoader.item.focusPanel() })
         }
     }
     readonly property int tabCount: 5
@@ -190,7 +190,7 @@ Item {
                     currentTab = 0
                 }
                 if (currentTab === 4 && themesLoader.item) {
-                    Qt.callLater(() => { if (themesLoader.item) themesLoader.item.focusSearch() })
+                    Qt.callLater(() => { if (themesLoader.item) themesLoader.item.focusPanel() })
                 } else {
                     root.forceActiveFocus()
                 }
