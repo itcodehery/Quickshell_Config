@@ -200,8 +200,8 @@ Item {
         color: Appearance.colors.colTooltip
         opacity: visible ? 1 : 0
         // Grow from zero like the tooltip, clipped to stay within CalendarWidget bounds
-        width: visible ? Math.min(popupCol.implicitWidth + 20 * Appearance.effectiveScale, root.width * 0.7) : 0
-        height: visible ? popupCol.implicitHeight + 20 * Appearance.effectiveScale : 0
+        width: visible ? Math.min(popupCol.implicitWidth + 20 * Appearance.effectiveScale, root.width * 0.78) : 0
+        height: visible ? Math.min(popupCol.implicitHeight + 20 * Appearance.effectiveScale, root.height * 0.78) : 0
         x: Math.min(Math.max(0, _popX), root.width - width)
         y: Math.min(Math.max(0, _popY), root.height - height)
 
@@ -211,13 +211,18 @@ Item {
             }
         }
 
+        Flickable {
+            anchors.fill: parent
+            anchors.margins: 10 * Appearance.effectiveScale
+            contentWidth: width
+            contentHeight: popupCol.implicitHeight
+            clip: true
+            boundsBehavior: Flickable.StopAtBounds
+
         ColumnLayout {
             id: popupCol
 
-            anchors.left: parent.left
-            anchors.right: parent.right
-            anchors.top: parent.top
-            anchors.margins: 10 * Appearance.effectiveScale
+            width: parent.width
             spacing: 6 * Appearance.effectiveScale
 
             StyledText {
@@ -231,65 +236,100 @@ Item {
             Repeater {
                 model: eventPopup.events
 
-                delegate: ColumnLayout {
+                delegate: Item {
+                    id: popupEvItem
                     required property var modelData
+                    readonly property bool isGoogle: Boolean(modelData._isGoogle)
+                    readonly property bool hasLink: isGoogle && Boolean(modelData.htmlLink)
 
                     Layout.fillWidth: true
-                    spacing: 2 * Appearance.effectiveScale
+                    implicitHeight: popupEvCol.implicitHeight
 
-                    RowLayout {
-                        Layout.fillWidth: true
-                        spacing: 6 * Appearance.effectiveScale
+                    ColumnLayout {
+                        id: popupEvCol
+                        anchors.left: parent.left
+                        anchors.right: parent.right
+                        spacing: 2 * Appearance.effectiveScale
 
-                        Rectangle {
-                            width: 6 * Appearance.effectiveScale
-                            height: 6 * Appearance.effectiveScale
-                            radius: width / 2
-                            color: Appearance.m3colors.m3onPrimary
-                            Layout.alignment: Qt.AlignTop
-                            Layout.topMargin: 6 * Appearance.effectiveScale
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 6 * Appearance.effectiveScale
+
+                            Rectangle {
+                                visible: !popupEvItem.isGoogle || modelData.kind === "event"
+                                width: 6 * Appearance.effectiveScale
+                                height: 6 * Appearance.effectiveScale
+                                radius: width / 2
+                                color: popupEvItem.isGoogle ? GoogleCalendarService.kindAccentColor(modelData) : Appearance.m3colors.m3onPrimary
+                                Layout.alignment: Qt.AlignTop
+                                Layout.topMargin: 6 * Appearance.effectiveScale
+                            }
+
+                            MaterialSymbol {
+                                visible: popupEvItem.isGoogle && modelData.kind !== "event"
+                                text: GoogleCalendarService.kindIcon(modelData.kind, modelData.done)
+                                iconSize: 13 * Appearance.effectiveScale
+                                color: GoogleCalendarService.kindAccentColor(modelData)
+                                Layout.alignment: Qt.AlignTop
+                                Layout.topMargin: 2 * Appearance.effectiveScale
+                            }
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: modelData.title
+                                font.pixelSize: Appearance.font.pixelSize.small
+                                font.weight: Font.Medium
+                                font.strikeout: popupEvItem.isGoogle && modelData.kind === "task" && Boolean(modelData.done)
+                                color: Appearance.colors.colOnTooltip
+                                opacity: (popupEvItem.isGoogle && modelData.kind === "task" && Boolean(modelData.done)) ? 0.6 : 1.0
+                                wrapMode: Text.WordWrap
+                                maximumLineCount: 2
+                                elide: Text.ElideRight
+                            }
+
                         }
 
                         StyledText {
-                            Layout.fillWidth: true
-                            text: modelData.title
-                            font.pixelSize: Appearance.font.pixelSize.small
-                            font.weight: Font.Medium
-                            color: Appearance.colors.colOnTooltip
+                            Layout.leftMargin: 12 * Appearance.effectiveScale
+                            text: modelData.description || ""
+                            visible: Boolean(modelData.description) && String(modelData.description).trim().length > 0
+                            font.pixelSize: Appearance.font.pixelSize.smaller
+                            color: Functions.ColorUtils.applyAlpha(Appearance.colors.colOnTooltip, 0.75)
                             wrapMode: Text.WordWrap
-                            maximumLineCount: 2
-                            elide: Text.ElideRight
+                            Layout.fillWidth: true
+                        }
+
+                        StyledText {
+                            Layout.leftMargin: 12 * Appearance.effectiveScale
+                            text: {
+                                let t = "";
+                                if (modelData.allDay || !modelData.time) {
+                                    t = (modelData.kind === "task") ? I18nService.tr("Task") : I18nService.tr("All day");
+                                } else {
+                                    t = root._displayTime(modelData.time);
+                                    if (modelData.endTime && modelData.endTime !== modelData.time)
+                                        t += " - " + root._displayTime(modelData.endTime);
+                                }
+
+                                if (modelData.endDate && modelData.endDate !== modelData.date)
+                                    t += " · " + I18nService.tr("End ") + root._displayDate(modelData.endDate);
+
+                                if (modelData.recurrence && modelData.recurrence !== "once")
+                                    t += " · " + root._recurrenceLabel(modelData.recurrence);
+
+                                return t;
+                            }
+                            font.pixelSize: Appearance.font.pixelSize.smaller
+                            color: Functions.ColorUtils.applyAlpha(Appearance.colors.colOnTooltip, 0.75)
                         }
 
                     }
 
-                    StyledText {
-                        Layout.leftMargin: 12 * Appearance.effectiveScale
-                        text: modelData.description || ""
-                        visible: Boolean(modelData.description) && String(modelData.description).trim().length > 0
-                        font.pixelSize: Appearance.font.pixelSize.smaller
-                        color: Functions.ColorUtils.applyAlpha(Appearance.colors.colOnTooltip, 0.75)
-                        wrapMode: Text.WordWrap
-                        Layout.fillWidth: true
-                    }
-
-                    StyledText {
-                        Layout.leftMargin: 12 * Appearance.effectiveScale
-                        text: {
-                            let t = root._displayTime(modelData.time);
-                            if (modelData.endTime)
-                                t += " - " + root._displayTime(modelData.endTime);
-
-                            if (modelData.endDate && modelData.endDate !== modelData.date)
-                                t += " · " + I18nService.tr("End ") + root._displayDate(modelData.endDate);
-
-                            if (modelData.recurrence !== "once")
-                                t += " · " + root._recurrenceLabel(modelData.recurrence);
-
-                            return t;
-                        }
-                        font.pixelSize: Appearance.font.pixelSize.smaller
-                        color: Functions.ColorUtils.applyAlpha(Appearance.colors.colOnTooltip, 0.75)
+                    MouseArea {
+                        anchors.fill: parent
+                        enabled: popupEvItem.hasLink
+                        cursorShape: popupEvItem.hasLink ? Qt.PointingHandCursor : Qt.ArrowCursor
+                        onClicked: GoogleCalendarService.openEvent(popupEvItem.modelData.htmlLink)
                     }
 
                 }
@@ -304,6 +344,7 @@ Item {
                 Layout.fillWidth: true
             }
 
+        }
         }
 
         // Grow + fade like the tooltip
@@ -349,6 +390,44 @@ Item {
 
             Item {
                 Layout.fillWidth: true
+            }
+
+            CalendarHeaderButton {
+                visible: root.compact
+                forceCircle: true
+                compact: root.compact
+                colBackground: "transparent"
+                tooltipText: {
+                    if (GoogleCalendarService.syncing)
+                        return I18nService.tr("Syncing Google Calendar...");
+                    if (GoogleCalendarService.status === "needs_auth")
+                        return I18nService.tr("Reconnect Google Calendar");
+                    if (GoogleCalendarService.status === "needs_credentials")
+                        return I18nService.tr("Add google_calendar_credentials.json");
+                    if (GoogleCalendarService.status === "error")
+                        return I18nService.tr("Google Calendar sync error (click to retry)");
+                    return I18nService.tr("Sync Google Calendar");
+                }
+                onClicked: {
+                    if (GoogleCalendarService.status === "needs_auth")
+                        GoogleCalendarService.connect();
+                    else
+                        GoogleCalendarService.sync(true);
+                }
+
+                contentItem: MaterialSymbol {
+                    text: GoogleCalendarService.status === "needs_auth"
+                        ? "link"
+                        : (GoogleCalendarService.status === "error" ? "sync_problem" : "sync")
+                    iconSize: Appearance.font.pixelSize.normal
+                    horizontalAlignment: Text.AlignHCenter
+                    color: GoogleCalendarService.status === "error"
+                        ? Appearance.m3colors.m3error
+                        : ((GoogleCalendarService.status === "needs_auth" || GoogleCalendarService.syncing)
+                            ? Appearance.colors.colPrimary
+                            : Appearance.colors.colSubtext)
+                }
+
             }
 
             CalendarHeaderButton {

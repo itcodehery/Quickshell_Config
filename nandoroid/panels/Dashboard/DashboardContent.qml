@@ -21,11 +21,33 @@ Item {
     signal closed()
 
     focus: true
+    property bool _skipThemesAutoFocus: false
+
+    function _isTextInputFocused() {
+        const item = root.Window.activeFocusItem;
+        if (!item) return false;
+        return item.cursorPosition !== undefined && item.readOnly !== true;
+    }
+
     Keys.onEscapePressed: close()
     Keys.onPressed: (event) => {
         if (event.key === Qt.Key_Tab && (event.modifiers & Qt.ControlModifier)) {
+            root._skipThemesAutoFocus = true
             currentTab = (currentTab + 1) % tabCount
+            root.forceActiveFocus()
             event.accepted = true
+        } else if (event.modifiers === Qt.NoModifier && !root._isTextInputFocused()) {
+            if (event.key === Qt.Key_L) {
+                root._skipThemesAutoFocus = true
+                currentTab = (currentTab + 1) % tabCount
+                root.forceActiveFocus()
+                event.accepted = true
+            } else if (event.key === Qt.Key_H) {
+                root._skipThemesAutoFocus = true
+                currentTab = (currentTab - 1 + tabCount) % tabCount
+                root.forceActiveFocus()
+                event.accepted = true
+            }
         }
     }
 
@@ -36,11 +58,13 @@ Item {
             GlobalStates.dashboardTab = currentTab
         }
         GlobalStates.closeSubPopups()
-        if (currentTab === 5 && GlobalStates.dashboardOpen && themesLoader.item) {
+        const skipFocus = root._skipThemesAutoFocus
+        root._skipThemesAutoFocus = false
+        if (!skipFocus && currentTab === 4 && GlobalStates.dashboardOpen && themesLoader.item) {
             Qt.callLater(() => { if (themesLoader.item) themesLoader.item.focusSearch() })
         }
     }
-    readonly property int tabCount: 6
+    readonly property int tabCount: 5
     readonly property int tabStripWidth: 78 * Appearance.effectiveScale // rail box + narrow side padding
 
     // Per-tab M3 accent pairs (mirrors end4-pC group colors)
@@ -52,7 +76,6 @@ Item {
             { name: I18nService.tr("Schedule"), icon: "event_note", container: c.colSecondaryContainer, onContainer: c.colOnSecondaryContainer, accent: c.colSecondary, onAccent: c.colOnSecondary, count: 0 },
             { name: I18nService.tr("Notepad"), icon: "edit_note", container: c.colTertiaryContainer, onContainer: c.colOnTertiaryContainer, accent: c.colTertiary, onAccent: c.colOnTertiary, count: 0 },
             { name: I18nService.tr("Kanban"), icon: "view_kanban", container: mix(c.colPrimaryContainer, c.colSecondaryContainer), onContainer: mix(c.colOnPrimaryContainer, c.colOnSecondaryContainer), accent: mix(c.colPrimary, c.colSecondary), onAccent: mix(c.colOnPrimary, c.colOnSecondary), count: 0 },
-            { name: I18nService.tr("Translate"), icon: "translate", container: mix(c.colSecondaryContainer, c.colTertiaryContainer), onContainer: mix(c.colOnSecondaryContainer, c.colOnTertiaryContainer), accent: mix(c.colSecondary, c.colTertiary), onAccent: mix(c.colOnSecondary, c.colOnTertiary), count: 0 },
             { name: I18nService.tr("Themes"), icon: "palette", container: c.colPrimaryContainer, onContainer: c.colOnPrimaryContainer, accent: c.colPrimary, onAccent: c.colOnPrimary, count: 0 }
         ];
     }
@@ -166,7 +189,7 @@ Item {
                     // Reset tab to default (tab 0 = calendar) when opened normally
                     currentTab = 0
                 }
-                if (currentTab === 5 && themesLoader.item) {
+                if (currentTab === 4 && themesLoader.item) {
                     Qt.callLater(() => { if (themesLoader.item) themesLoader.item.focusSearch() })
                 } else {
                     root.forceActiveFocus()
@@ -407,27 +430,14 @@ Item {
                     sourceComponent: DashTodo { width: contentArea.width; height: contentArea.height }
                 }
 
-                // Tab 4: Translator
+                // Tab 4: Omarchy Themes
                 Loader {
+                    id: themesLoader
                     anchors.fill: parent
                     active: true
                     visible: root.currentTab === 4
                     opacity: visible ? 1 : 0
                     transform: Translate { y: root.currentTab === 4 ? 0 : (root.currentTab > 4 ? -12 * Appearance.effectiveScale : 12 * Appearance.effectiveScale)
-                        Behavior on y { NumberAnimation { duration: 250; easing.type: Easing.OutQuart } }
-                    }
-                    Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutQuart } }
-                    sourceComponent: DashTranslation { width: contentArea.width; height: contentArea.height }
-                }
-
-                // Tab 5: Omarchy Themes
-                Loader {
-                    id: themesLoader
-                    anchors.fill: parent
-                    active: true
-                    visible: root.currentTab === 5
-                    opacity: visible ? 1 : 0
-                    transform: Translate { y: root.currentTab === 5 ? 0 : (root.currentTab > 5 ? -12 * Appearance.effectiveScale : 12 * Appearance.effectiveScale)
                         Behavior on y { NumberAnimation { duration: 250; easing.type: Easing.OutQuart } }
                     }
                     Behavior on opacity { NumberAnimation { duration: 200; easing.type: Easing.OutQuart } }

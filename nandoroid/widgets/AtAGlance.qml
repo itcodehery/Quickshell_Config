@@ -49,6 +49,7 @@ Item {
 
     // ── Schedule Integration ──
     property var scheduleEvents: ScheduleService.events
+    property var googleEvents: GoogleCalendarService.events
     property int _minuteTrigger: DateTime.minutes
     property var todayEvents: []
     property var nextEvent: null
@@ -66,6 +67,7 @@ Item {
     property real _bluetoothContentOpacity: 1
 
     onScheduleEventsChanged: updateScheduleInfo()
+    onGoogleEventsChanged: updateScheduleInfo()
     on_MinuteTriggerChanged: { updateScheduleInfo(); updateBluetoothInfo(); }
     onBtDevicesChanged: updateBluetoothInfo()
     property var _reminderTracker: ReminderService.reminders
@@ -107,7 +109,10 @@ Item {
         const nowDateStr = Qt.formatDate(now, "yyyy-MM-dd");
 
         // Recurrence matching delegated to ScheduleService.eventOccursOn — single source of truth.
-        let events = ScheduleService.events.filter(ev => ScheduleService.eventOccursOn(ev, nowDateStr))
+        const localToday = ScheduleService.events.filter(ev => ScheduleService.eventOccursOn(ev, nowDateStr));
+        const googleToday = GoogleCalendarService.getEventsForDate(nowDateStr).filter(ev => !ev.allDay && ev.time);
+        let events = localToday.concat(googleToday)
+            .filter(ev => Boolean(ev.time))
             .sort((a, b) => a.time.localeCompare(b.time));
 
         todayEvents = events;

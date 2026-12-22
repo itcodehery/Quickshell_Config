@@ -47,6 +47,7 @@ ShellRoot {
     readonly property var _versionService: VersionService
     readonly property var _omarchyTheme: OmarchyThemeService
     readonly property var _lyricsService: LyricsService
+    readonly property var _googleCalendar: GoogleCalendarService
 
     Component.onCompleted: {
         if (OmarchyThemeService.enabled) {
@@ -274,8 +275,8 @@ ShellRoot {
         function open() { GlobalStates.dashboardOpen = true }
         function close() { GlobalStates.dashboardOpen = false }
         function toggle() { GlobalStates.dashboardOpen = !GlobalStates.dashboardOpen }
-        function themes() { GlobalStates.openDashboardTab(5) }
-        function toggleThemes() { GlobalStates.toggleDashboardTab(5) }
+        function themes() { GlobalStates.openDashboardTab(4) }
+        function toggleThemes() { GlobalStates.toggleDashboardTab(4) }
     }
 
     // ==========================================

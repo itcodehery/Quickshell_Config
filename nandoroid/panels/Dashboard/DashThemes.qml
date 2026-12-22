@@ -8,8 +8,9 @@ import QtQuick.Controls
 import Qt5Compat.GraphicalEffects
 
 /**
- * Dashboard Tab 5: Omarchy Theme Switcher
- * Material 3 theme grid integrated with OmarchyThemeService.
+ * Dashboard Tab 4: Omarchy Theme Switcher
+ * Material 3 Expressive theme grid integrated with OmarchyThemeService.
+ * Uses tonal surface hierarchy, expressive shape morphing, and zero borders.
  */
 ColumnLayout {
     id: root
@@ -55,30 +56,34 @@ ColumnLayout {
         return out;
     }
 
-    // ── Header: Search Bar + Filter Chips + Refresh ──
+    // ── Header: M3 Expressive Search Bar + Morphing Filter Chips + Refresh ──
     RowLayout {
         Layout.fillWidth: true
         spacing: 8 * Appearance.effectiveScale
 
-        // M3 Pill Search Field
+        // Borderless M3 Pill Search Field (tonal shift on focus)
         Rectangle {
             Layout.fillWidth: true
-            Layout.preferredHeight: 42 * Appearance.effectiveScale
-            radius: height / 2
-            color: Appearance.m3colors.m3surfaceContainerHigh
-            border.width: searchInput.activeFocus ? 2 : 0
-            border.color: Appearance.colors.colPrimary
+            Layout.preferredHeight: 44 * Appearance.effectiveScale
+            radius: searchInput.activeFocus ? Appearance.rounding.large : height / 2
+            color: searchInput.activeFocus
+                ? Appearance.m3colors.m3surfaceContainerHighest
+                : Appearance.m3colors.m3surfaceContainerHigh
+
+            Behavior on color { ColorAnimation { duration: 180; easing.type: Easing.OutCubic } }
+            Behavior on radius { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
 
             RowLayout {
                 anchors.fill: parent
-                anchors.leftMargin: 14 * Appearance.effectiveScale
+                anchors.leftMargin: 16 * Appearance.effectiveScale
                 anchors.rightMargin: 10 * Appearance.effectiveScale
-                spacing: 8 * Appearance.effectiveScale
+                spacing: 10 * Appearance.effectiveScale
 
                 MaterialSymbol {
                     text: "search"
                     iconSize: 18 * Appearance.effectiveScale
-                    color: searchInput.activeFocus ? Appearance.colors.colPrimary : Appearance.colors.colSubtext
+                    color: searchInput.activeFocus ? Appearance.colors.colPrimary : Appearance.m3colors.m3onSurfaceVariant
+                    Behavior on color { ColorAnimation { duration: 150 } }
                 }
 
                 TextInput {
@@ -112,7 +117,8 @@ ColumnLayout {
                         anchors.fill: parent
                         verticalAlignment: Text.AlignVCenter
                         text: I18nService.tr("Search Omarchy themes...")
-                        color: Appearance.colors.colSubtext
+                        color: Appearance.m3colors.m3onSurfaceVariant
+                        opacity: 0.72
                         font.pixelSize: Appearance.font.pixelSize.small
                         visible: searchInput.text.length === 0
                     }
@@ -120,10 +126,10 @@ ColumnLayout {
 
                 RippleButton {
                     visible: searchInput.text.length > 0
-                    implicitWidth: 26 * Appearance.effectiveScale
-                    implicitHeight: 26 * Appearance.effectiveScale
+                    implicitWidth: 28 * Appearance.effectiveScale
+                    implicitHeight: 28 * Appearance.effectiveScale
                     buttonRadius: width / 2
-                    colBackground: "transparent"
+                    colBackground: Appearance.m3colors.m3surfaceContainer
                     colBackgroundHover: Appearance.colors.colLayer3Hover
                     onClicked: {
                         root.clearSearch();
@@ -133,76 +139,124 @@ ColumnLayout {
                         anchors.centerIn: parent
                         text: "close"
                         iconSize: 16 * Appearance.effectiveScale
-                        color: Appearance.colors.colSubtext
+                        color: Appearance.m3colors.m3onSurfaceVariant
                     }
                 }
             }
         }
 
-        // Filter Chips
-        Row {
-            spacing: 4 * Appearance.effectiveScale
+        // Expressive Connected Tonal Filter Group (pill -> squircle morph on selection)
+        Rectangle {
+            Layout.preferredHeight: 44 * Appearance.effectiveScale
+            implicitWidth: filterRow.implicitWidth + 8 * Appearance.effectiveScale
+            radius: height / 2
+            color: Appearance.m3colors.m3surfaceContainer
 
-            Repeater {
-                model: [
-                    { id: "all", label: I18nService.tr("All") },
-                    { id: "dark", label: I18nService.tr("Dark") },
-                    { id: "light", label: I18nService.tr("Light") },
-                    { id: "custom", label: I18nService.tr("Custom") }
-                ]
+            Row {
+                id: filterRow
+                anchors.centerIn: parent
+                spacing: 4 * Appearance.effectiveScale
 
-                delegate: RippleButton {
-                    required property var modelData
-                    readonly property bool selected: root.filterMode === modelData.id
+                Repeater {
+                    model: [
+                        { id: "all", label: I18nService.tr("All"), icon: "apps" },
+                        { id: "dark", label: I18nService.tr("Dark"), icon: "dark_mode" },
+                        { id: "light", label: I18nService.tr("Light"), icon: "light_mode" },
+                        { id: "custom", label: I18nService.tr("Custom"), icon: "tune" }
+                    ]
 
-                    implicitHeight: 36 * Appearance.effectiveScale
-                    implicitWidth: chipLabel.implicitWidth + 24 * Appearance.effectiveScale
-                    buttonRadius: height / 2
-                    colBackground: selected ? Appearance.colors.colPrimary : Appearance.m3colors.m3surfaceContainerHigh
-                    colBackgroundHover: selected
-                        ? Appearance.colors.colPrimaryHover
-                        : Functions.ColorUtils.mix(Appearance.m3colors.m3surfaceContainerHigh, Appearance.m3colors.m3onSurface, 0.90)
-                    onClicked: root.filterMode = modelData.id
+                    delegate: RippleButton {
+                        required property var modelData
+                        readonly property bool selected: root.filterMode === modelData.id
 
-                    contentItem: StyledText {
-                        id: chipLabel
-                        anchors.centerIn: parent
-                        text: modelData.label
-                        font.pixelSize: Appearance.font.pixelSize.smaller
-                        font.weight: selected ? Font.DemiBold : Font.Medium
-                        color: selected ? Appearance.colors.colOnPrimary : Appearance.m3colors.m3onSurfaceVariant
+                        implicitHeight: 36 * Appearance.effectiveScale
+                        implicitWidth: chipRow.implicitWidth + 24 * Appearance.effectiveScale
+                        padding: 0
+                        buttonRadius: selected ? (12 * Appearance.effectiveScale) : (height / 2)
+                        colBackground: selected
+                            ? Appearance.colors.colPrimaryContainer
+                            : "transparent"
+                        colBackgroundHover: selected
+                            ? Functions.ColorUtils.mix(Appearance.colors.colPrimaryContainer, Appearance.colors.colOnPrimaryContainer, 0.92)
+                            : Appearance.m3colors.m3surfaceContainerHigh
+                        colRipple: selected
+                            ? Functions.ColorUtils.applyAlpha(Appearance.colors.colOnPrimaryContainer, 0.16)
+                            : Functions.ColorUtils.applyAlpha(Appearance.m3colors.m3onSurface, 0.12)
+                        onClicked: root.filterMode = modelData.id
+
+                        Behavior on buttonRadius {
+                            NumberAnimation { duration: 200; easing.type: Easing.OutCubic }
+                        }
+
+                        contentItem: Item {
+                            Row {
+                                id: chipRow
+                                anchors.centerIn: parent
+                                spacing: 5 * Appearance.effectiveScale
+
+                                MaterialSymbol {
+                                    visible: selected
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: modelData.icon
+                                    iconSize: 15 * Appearance.effectiveScale
+                                    color: Appearance.colors.colOnPrimaryContainer
+                                }
+
+                                StyledText {
+                                    anchors.verticalCenter: parent.verticalCenter
+                                    text: modelData.label
+                                    font.pixelSize: Appearance.font.pixelSize.smaller
+                                    font.weight: selected ? Font.Bold : Font.Medium
+                                    color: selected
+                                        ? Appearance.colors.colOnPrimaryContainer
+                                        : Appearance.m3colors.m3onSurfaceVariant
+                                }
+                            }
+                        }
                     }
                 }
             }
         }
 
-        // Refresh themes list button
+        // Refresh themes list button (borderless tonal circle -> squircle on hover)
         RippleButton {
-            implicitWidth: 38 * Appearance.effectiveScale
-            implicitHeight: 38 * Appearance.effectiveScale
-            buttonRadius: width / 2
+            id: refreshBtn
+            implicitWidth: 44 * Appearance.effectiveScale
+            implicitHeight: 44 * Appearance.effectiveScale
+            padding: 0
+            buttonRadius: refreshBtn.realHovered ? (14 * Appearance.effectiveScale) : (width / 2)
             colBackground: Appearance.m3colors.m3surfaceContainerHigh
-            colBackgroundHover: Functions.ColorUtils.mix(Appearance.m3colors.m3surfaceContainerHigh, Appearance.m3colors.m3onSurface, 0.90)
+            colBackgroundHover: Appearance.m3colors.m3surfaceContainerHighest
             onClicked: OmarchyThemeService.refreshThemes()
 
-            contentItem: MaterialSymbol {
-                anchors.centerIn: parent
-                text: "refresh"
-                iconSize: 18 * Appearance.effectiveScale
-                color: Appearance.m3colors.m3onSurfaceVariant
+            Behavior on buttonRadius {
+                NumberAnimation { duration: 180; easing.type: Easing.OutCubic }
+            }
 
-                RotationAnimation on rotation {
-                    running: OmarchyThemeService.loadingThemes
-                    from: 0
-                    to: 360
-                    duration: 800
-                    loops: Animation.Infinite
+            contentItem: Item {
+                MaterialSymbol {
+                    anchors.centerIn: parent
+                    text: "refresh"
+                    iconSize: 19 * Appearance.effectiveScale
+                    color: Appearance.m3colors.m3onSurfaceVariant
+
+                    RotationAnimation on rotation {
+                        running: OmarchyThemeService.loadingThemes
+                        from: 0
+                        to: 360
+                        duration: 800
+                        loops: Animation.Infinite
+                    }
                 }
+            }
+
+            StyledToolTip {
+                text: I18nService.tr("Refresh themes")
             }
         }
     }
 
-    // ── Theme Cards Grid ──
+    // ── Theme Cards Grid (Borderless M3 Expressive Tonal Cards) ──
     Item {
         Layout.fillWidth: true
         Layout.fillHeight: true
@@ -214,14 +268,11 @@ ColumnLayout {
             model: root.filteredThemes
 
             readonly property int columns: 3
-            readonly property real cardGap: 10 * Appearance.effectiveScale
             cellWidth: Math.floor((width - 4 * Appearance.effectiveScale) / columns)
-            cellHeight: Math.round(126 * Appearance.effectiveScale)
+            cellHeight: Math.round(146 * Appearance.effectiveScale)
 
             boundsBehavior: Flickable.StopAtBounds
-            ScrollBar.vertical: ScrollBar {
-                policy: ScrollBar.AsNeeded
-            }
+            ScrollBar.vertical: StyledScrollBar {}
 
             delegate: Item {
                 id: cardCell
@@ -235,174 +286,171 @@ ColumnLayout {
                 readonly property bool isApplying: modelData.slug === OmarchyThemeService.applyingTheme
                 readonly property bool isHovered: cardMouse.containsMouse
 
+                // Outer expressive tonal container (zero border)
                 Rectangle {
                     id: cardFrame
                     anchors.fill: parent
                     anchors.margins: 5 * Appearance.effectiveScale
-                    radius: Appearance.rounding.normal
-                    color: modelData.bg || Appearance.m3colors.m3surfaceContainerHigh
-                    scale: cardMouse.pressed ? 0.97 : 1.0
+                    radius: cardCell.isActive
+                        ? (22 * Appearance.effectiveScale)
+                        : (cardCell.isHovered ? (20 * Appearance.effectiveScale) : (18 * Appearance.effectiveScale))
+                    color: cardCell.isActive
+                        ? Appearance.colors.colPrimaryContainer
+                        : (cardCell.isHovered
+                            ? Appearance.m3colors.m3surfaceContainerHighest
+                            : Appearance.m3colors.m3surfaceContainerHigh)
+                    scale: cardMouse.pressed ? 0.96 : 1.0
 
-                    Behavior on scale {
-                        NumberAnimation { duration: 120; easing.type: Easing.OutCubic }
-                    }
+                    Behavior on color { ColorAnimation { duration: 160; easing.type: Easing.OutCubic } }
+                    Behavior on radius { NumberAnimation { duration: 200; easing.type: Easing.OutCubic } }
+                    Behavior on scale { NumberAnimation { duration: 140; easing.type: Easing.OutCubic } }
 
-                    // Clipped wallpaper preview + bottom scrim
-                    Item {
-                        id: mediaLayer
+                    ColumnLayout {
                         anchors.fill: parent
-                        layer.enabled: true
-                        layer.effect: OpacityMask {
-                            maskSource: Rectangle {
-                                width: mediaLayer.width
-                                height: mediaLayer.height
-                                radius: cardFrame.radius
+                        anchors.margins: 6 * Appearance.effectiveScale
+                        spacing: 6 * Appearance.effectiveScale
+
+                        // ── Top Media Preview (Rounded, Borderless) ──
+                        Item {
+                            id: mediaLayer
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+
+                            readonly property real innerRadius: Math.max(10, cardFrame.radius - 6 * Appearance.effectiveScale)
+
+                            Item {
+                                id: clippedPreview
+                                anchors.fill: parent
+                                layer.enabled: true
+                                layer.effect: OpacityMask {
+                                    maskSource: Rectangle {
+                                        width: clippedPreview.width
+                                        height: clippedPreview.height
+                                        radius: mediaLayer.innerRadius
+                                    }
+                                }
+
+                                // Fallback expressive gradient if theme has no preview image
+                                Rectangle {
+                                    anchors.fill: parent
+                                    gradient: Gradient {
+                                        orientation: Gradient.Horizontal
+                                        GradientStop { position: 0.0; color: modelData.bg || "#181715" }
+                                        GradientStop { position: 1.0; color: Functions.ColorUtils.mix(modelData.accent || "#de7e3b", modelData.bg || "#181715", 0.42) }
+                                    }
+                                }
+
+                                Image {
+                                    id: previewImg
+                                    anchors.fill: parent
+                                    source: modelData.preview || ""
+                                    fillMode: Image.PreserveAspectCrop
+                                    asynchronous: true
+                                    cache: true
+                                    smooth: true
+                                    sourceSize: Qt.size(320, 180)
+                                    opacity: status === Image.Ready ? 1 : 0
+                                    Behavior on opacity { NumberAnimation { duration: 220 } }
+                                }
+
+                                // Subtle tonal hover state-layer
+                                Rectangle {
+                                    anchors.fill: parent
+                                    color: Appearance.m3colors.m3onSurface
+                                    opacity: cardCell.isHovered ? 0.06 : 0
+                                    Behavior on opacity { NumberAnimation { duration: 140 } }
+                                }
                             }
-                        }
 
-                        // Fallback gradient if a theme has no preview image
-                        Rectangle {
-                            anchors.fill: parent
-                            gradient: Gradient {
-                                orientation: Gradient.Horizontal
-                                GradientStop { position: 0.0; color: modelData.bg || "#181715" }
-                                GradientStop { position: 1.0; color: Functions.ColorUtils.mix(modelData.accent || "#de7e3b", modelData.bg || "#181715", 0.35) }
+                            // Top-left borderless tonal palette pill
+                            Rectangle {
+                                anchors.top: parent.top
+                                anchors.left: parent.left
+                                anchors.margins: 6 * Appearance.effectiveScale
+                                height: 22 * Appearance.effectiveScale
+                                width: swatchRow.implicitWidth + 12 * Appearance.effectiveScale
+                                radius: height / 2
+                                color: Functions.ColorUtils.applyAlpha(Appearance.m3colors.m3surfaceContainerLowest, 0.88)
+
+                                Row {
+                                    id: swatchRow
+                                    anchors.centerIn: parent
+                                    spacing: 4 * Appearance.effectiveScale
+
+                                    Repeater {
+                                        model: [modelData.bg, modelData.accent, modelData.secondary]
+                                        delegate: Rectangle {
+                                            required property string modelData
+                                            width: 10 * Appearance.effectiveScale
+                                            height: 10 * Appearance.effectiveScale
+                                            radius: width / 2
+                                            color: modelData
+                                        }
+                                    }
+                                }
                             }
-                        }
 
-                        Image {
-                            id: previewImg
-                            anchors.fill: parent
-                            source: modelData.preview || ""
-                            fillMode: Image.PreserveAspectCrop
-                            asynchronous: true
-                            cache: true
-                            smooth: true
-                            sourceSize: Qt.size(320, 180)
-                            opacity: status === Image.Ready ? 1 : 0
-                            Behavior on opacity { NumberAnimation { duration: 200 } }
-                        }
+                            // Top-right M3 Expressive Cookie7Sided Active / Applying badge
+                            Item {
+                                visible: cardCell.isActive || cardCell.isApplying
+                                anchors.top: parent.top
+                                anchors.right: parent.right
+                                anchors.margins: 5 * Appearance.effectiveScale
+                                width: 28 * Appearance.effectiveScale
+                                height: 28 * Appearance.effectiveScale
 
-                        // Bottom readability scrim
-                        Rectangle {
-                            anchors.left: parent.left
-                            anchors.right: parent.right
-                            anchors.bottom: parent.bottom
-                            height: parent.height * 0.65
-                            gradient: Gradient {
-                                GradientStop { position: 0.0; color: "transparent" }
-                                GradientStop { position: 0.55; color: Qt.rgba(0, 0, 0, 0.48) }
-                                GradientStop { position: 1.0; color: Qt.rgba(0, 0, 0, 0.84) }
-                            }
-                        }
+                                MaterialShape {
+                                    anchors.fill: parent
+                                    shape: MaterialShape.Shape.Cookie7Sided
+                                    color: Appearance.colors.colPrimary
+                                }
 
-                        // Subtle hover brightening veil
-                        Rectangle {
-                            anchors.fill: parent
-                            color: "#ffffff"
-                            opacity: cardCell.isHovered ? 0.07 : 0
-                            Behavior on opacity { NumberAnimation { duration: 140 } }
-                        }
-                    }
+                                MaterialSymbol {
+                                    anchors.centerIn: parent
+                                    text: cardCell.isApplying ? "progress_activity" : "check"
+                                    iconSize: 15 * Appearance.effectiveScale
+                                    color: Appearance.colors.colOnPrimary
 
-                    // Top-left palette swatch pill (bg, accent, secondary)
-                    Rectangle {
-                        anchors.top: parent.top
-                        anchors.left: parent.left
-                        anchors.margins: 8 * Appearance.effectiveScale
-                        height: 22 * Appearance.effectiveScale
-                        width: swatchRow.implicitWidth + 12 * Appearance.effectiveScale
-                        radius: height / 2
-                        color: Qt.rgba(0, 0, 0, 0.52)
-                        border.width: 1
-                        border.color: Qt.rgba(1, 1, 1, 0.14)
-
-                        Row {
-                            id: swatchRow
-                            anchors.centerIn: parent
-                            spacing: 4 * Appearance.effectiveScale
-
-                            Repeater {
-                                model: [modelData.bg, modelData.accent, modelData.secondary]
-                                delegate: Rectangle {
-                                    required property string modelData
-                                    width: 10 * Appearance.effectiveScale
-                                    height: 10 * Appearance.effectiveScale
-                                    radius: width / 2
-                                    color: modelData
-                                    border.width: 1
-                                    border.color: Qt.rgba(1, 1, 1, 0.35)
+                                    RotationAnimation on rotation {
+                                        running: cardCell.isApplying
+                                        from: 0
+                                        to: 360
+                                        duration: 900
+                                        loops: Animation.Infinite
+                                    }
                                 }
                             }
                         }
-                    }
 
-                    // Top-right Active / Applying badge
-                    Rectangle {
-                        visible: cardCell.isActive || cardCell.isApplying
-                        anchors.top: parent.top
-                        anchors.right: parent.right
-                        anchors.margins: 8 * Appearance.effectiveScale
-                        width: 24 * Appearance.effectiveScale
-                        height: 24 * Appearance.effectiveScale
-                        radius: width / 2
-                        color: Appearance.colors.colPrimary
+                        // ── Bottom Tonal Title + Mode Row (High Contrast, Zero Scrim Needed) ──
+                        RowLayout {
+                            Layout.fillWidth: true
+                            Layout.leftMargin: 6 * Appearance.effectiveScale
+                            Layout.rightMargin: 6 * Appearance.effectiveScale
+                            Layout.bottomMargin: 2 * Appearance.effectiveScale
+                            spacing: 6 * Appearance.effectiveScale
 
-                        MaterialSymbol {
-                            anchors.centerIn: parent
-                            text: cardCell.isApplying ? "progress_activity" : "check"
-                            iconSize: 15 * Appearance.effectiveScale
-                            color: Appearance.colors.colOnPrimary
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: modelData.name
+                                font.family: Appearance.font.family.title
+                                font.pixelSize: Appearance.font.pixelSize.small
+                                font.weight: cardCell.isActive ? Font.Bold : Font.DemiBold
+                                color: cardCell.isActive
+                                    ? Appearance.colors.colOnPrimaryContainer
+                                    : Appearance.m3colors.m3onSurface
+                                elide: Text.ElideRight
+                            }
 
-                            RotationAnimation on rotation {
-                                running: cardCell.isApplying
-                                from: 0
-                                to: 360
-                                duration: 900
-                                loops: Animation.Infinite
+                            MaterialSymbol {
+                                text: modelData.isDark ? "dark_mode" : "light_mode"
+                                iconSize: 15 * Appearance.effectiveScale
+                                color: cardCell.isActive
+                                    ? Appearance.colors.colOnPrimaryContainer
+                                    : Appearance.m3colors.m3onSurfaceVariant
+                                opacity: cardCell.isActive ? 0.9 : 0.78
                             }
                         }
-                    }
-
-                    // Bottom title + dark/light icon
-                    RowLayout {
-                        anchors.left: parent.left
-                        anchors.right: parent.right
-                        anchors.bottom: parent.bottom
-                        anchors.leftMargin: 10 * Appearance.effectiveScale
-                        anchors.rightMargin: 10 * Appearance.effectiveScale
-                        anchors.bottomMargin: 8 * Appearance.effectiveScale
-                        spacing: 6 * Appearance.effectiveScale
-
-                        StyledText {
-                            Layout.fillWidth: true
-                            text: modelData.name
-                            font.pixelSize: Appearance.font.pixelSize.small
-                            font.weight: Font.DemiBold
-                            color: "#f5f5f5"
-                            elide: Text.ElideRight
-                        }
-
-                        MaterialSymbol {
-                            text: modelData.isDark ? "dark_mode" : "light_mode"
-                            iconSize: 14 * Appearance.effectiveScale
-                            color: Qt.rgba(1, 1, 1, 0.78)
-                        }
-                    }
-
-                    // Crisp selection / hover border overlay
-                    Rectangle {
-                        anchors.fill: parent
-                        radius: cardFrame.radius
-                        color: "transparent"
-                        border.width: cardCell.isActive ? 2.5 : (cardCell.isHovered ? 1.5 : 1)
-                        border.color: cardCell.isActive
-                            ? Appearance.colors.colPrimary
-                            : (cardCell.isHovered
-                                ? Functions.ColorUtils.applyAlpha(Appearance.colors.colPrimary, 0.65)
-                                : Qt.rgba(1, 1, 1, 0.10))
-
-                        Behavior on border.color { ColorAnimation { duration: 150 } }
                     }
 
                     MouseArea {
@@ -416,23 +464,37 @@ ColumnLayout {
             }
         }
 
-        // Empty state
+        // Empty state (expressive MaterialShape backdrop)
         ColumnLayout {
             anchors.centerIn: parent
             visible: root.filteredThemes.length === 0 && !OmarchyThemeService.loadingThemes
-            spacing: 8 * Appearance.effectiveScale
+            spacing: 10 * Appearance.effectiveScale
 
-            MaterialSymbol {
+            Item {
                 Layout.alignment: Qt.AlignHCenter
-                text: "palette"
-                iconSize: 36 * Appearance.effectiveScale
-                color: Appearance.colors.colSubtext
+                width: 56 * Appearance.effectiveScale
+                height: 56 * Appearance.effectiveScale
+
+                MaterialShape {
+                    anchors.fill: parent
+                    shape: MaterialShape.Shape.Cookie7Sided
+                    color: Appearance.m3colors.m3surfaceContainerHigh
+                }
+
+                MaterialSymbol {
+                    anchors.centerIn: parent
+                    text: "palette"
+                    iconSize: 26 * Appearance.effectiveScale
+                    color: Appearance.m3colors.m3onSurfaceVariant
+                }
             }
+
             StyledText {
                 Layout.alignment: Qt.AlignHCenter
                 text: I18nService.tr("No matching themes")
                 font.pixelSize: Appearance.font.pixelSize.normal
-                color: Appearance.colors.colSubtext
+                font.weight: Font.Medium
+                color: Appearance.m3colors.m3onSurfaceVariant
             }
         }
     }

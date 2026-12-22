@@ -1,6 +1,8 @@
 import QtQuick
 import QtQuick.Layouts
 import Qt5Compat.GraphicalEffects
+import Quickshell
+import Quickshell.Io
 import "../../core"
 import "../../core/functions" as Functions
 import "../../services"
@@ -18,6 +20,25 @@ Rectangle {
     implicitHeight: mainLayout.implicitHeight + (20 * Appearance.effectiveScale)
     radius: Appearance.rounding.large
     color: Appearance.colors.colLayer1
+
+    // ── Display refresh rate state (60Hz / 120Hz toggle) ──
+    readonly property var primaryMonitor: {
+        const list = HyprlandData.monitors || [];
+        if (list.length === 0) return null;
+        return list.find(m => m.focused) || list[0];
+    }
+    readonly property int currentRefreshRate: primaryMonitor ? Math.round(primaryMonitor.refreshRate || 60) : 60
+    readonly property bool isHighRefresh: currentRefreshRate >= 90
+    property bool _togglingRefresh: false
+
+    Process {
+        id: refreshToggleProc
+        command: ["bash", Quickshell.env("HOME") + "/.config/quickshell/bin/toggle-refresh-rate"]
+        onExited: {
+            root._togglingRefresh = false
+            HyprlandData.updateMonitorsDelayed(350)
+        }
+    }
 
     // ── Disk carousel model (capped at 2, kept fresh to mirror SystemData.diskStats) ──
     readonly property int carouselCount: Math.min(SystemData.diskStats.count, 2)
@@ -140,113 +161,221 @@ Rectangle {
             }
         }
 
-        // ── Disk Monitors: carousel of up to 2 cards + "more" arrow when > 2 ──
+        // ── Split Bottom Row: Storage (left) + 60Hz/120Hz Refresh Toggle (right) ──
         RowLayout {
             Layout.fillWidth: true
-            visible: SystemData.diskStats.count > 0
             spacing: 4 * Appearance.effectiveScale
 
-            Carousel {
-                id: diskCarousel
+            RowLayout {
                 Layout.fillWidth: true
-                implicitHeight: 56 * Appearance.effectiveScale
-                model: root.diskCarouselModel
-                fitMode: true
-                baseItemWidth: root.carouselCount > 0
-                    ? (diskCarousel.width - (root.carouselCount - 1) * diskCarousel.itemSpacing - diskCarousel.activeBonusWidth) / root.carouselCount
-                    : 0
-                activeBonusWidth: 16 * Appearance.effectiveScale
-                itemSpacing: 4 * Appearance.effectiveScale
-                wheelEnabled: false
-                dragEnabled: false
-                hoverSelectsIndex: false
-                showCurrentIndicator: false
-                showFooter: false
-                clipRadius: Appearance.rounding.normal
-                cardBackgroundRadius: Appearance.rounding.normal
-                cardBackgroundColor: Appearance.colors.colLayer2
+                Layout.preferredWidth: 1
+                visible: SystemData.diskStats.count > 0
+                spacing: 4 * Appearance.effectiveScale
 
-                delegate: Component {
-                    Item {
-                        readonly property bool isHovered: index === diskCarousel.hoveredIndex
+                Carousel {
+                    id: diskCarousel
+                    Layout.fillWidth: true
+                    implicitHeight: 56 * Appearance.effectiveScale
+                    model: root.diskCarouselModel
+                    fitMode: true
+                    baseItemWidth: root.carouselCount > 0
+                        ? (diskCarousel.width - (root.carouselCount - 1) * diskCarousel.itemSpacing - diskCarousel.activeBonusWidth) / root.carouselCount
+                        : 0
+                    activeBonusWidth: 16 * Appearance.effectiveScale
+                    itemSpacing: 4 * Appearance.effectiveScale
+                    wheelEnabled: false
+                    dragEnabled: false
+                    hoverSelectsIndex: false
+                    showCurrentIndicator: false
+                    showFooter: false
+                    clipRadius: Appearance.rounding.normal
+                    cardBackgroundRadius: Appearance.rounding.normal
+                    cardBackgroundColor: Appearance.colors.colLayer2
 
-                        Rectangle {
-                            anchors.fill: parent
-                            radius: Appearance.rounding.normal
-                            color: isHovered ? Appearance.colors.colLayer2Hover : Appearance.colors.colLayer2
+                    delegate: Component {
+                        Item {
+                            readonly property bool isHovered: index === diskCarousel.hoveredIndex
 
-                            Behavior on color { ColorAnimation { duration: 150 } }
-
-                            RowLayout {
+                            Rectangle {
                                 anchors.fill: parent
-                                anchors.leftMargin: 10 * Appearance.effectiveScale
-                                anchors.rightMargin: 10 * Appearance.effectiveScale
-                                spacing: 10 * Appearance.effectiveScale
+                                radius: Appearance.rounding.normal
+                                color: isHovered ? Appearance.colors.colLayer2Hover : Appearance.colors.colLayer2
 
-                                LiquidShape {
-                                    size: 30 * Appearance.effectiveScale
-                                    shape: MaterialShape.Shape.ClamShell
-                                    fillLevel: modelData ? modelData.usage : 0
-                                    iconText: "storage"
-                                    iconSize: 13 * Appearance.effectiveScale
-                                }
+                                Behavior on color { ColorAnimation { duration: 150 } }
 
-                                ColumnLayout {
-                                    Layout.fillWidth: true
-                                    spacing: 2 * Appearance.effectiveScale
+                                RowLayout {
+                                    anchors.fill: parent
+                                    anchors.leftMargin: 10 * Appearance.effectiveScale
+                                    anchors.rightMargin: 10 * Appearance.effectiveScale
+                                    spacing: 10 * Appearance.effectiveScale
 
-                                    RowLayout {
-                                        Layout.fillWidth: true
-                                        spacing: 8 * Appearance.effectiveScale
-
-                                        StyledText {
-                                            Layout.fillWidth: true
-                                            text: modelData
-                                                ? (modelData.hasAlias ? modelData.label : `"${modelData.label}"`)
-                                                : ""
-                                            font.pixelSize: Appearance.font.pixelSize.smallest
-                                            font.weight: Font.DemiBold
-                                            color: Appearance.colors.colSubtext
-                                            elide: Text.ElideRight
-                                        }
-
-                                        StyledText {
-                                            text: modelData ? `${Math.round(modelData.usage * 100)}%` : ""
-                                            font.pixelSize: Appearance.font.pixelSize.smaller
-                                            font.weight: Font.DemiBold
-                                            font.family: Appearance.font.family.numbers
-                                            color: Appearance.m3colors.m3onSurface
-                                        }
+                                    LiquidShape {
+                                        size: 30 * Appearance.effectiveScale
+                                        shape: MaterialShape.Shape.ClamShell
+                                        fillLevel: modelData ? modelData.usage : 0
+                                        iconText: "storage"
+                                        iconSize: 13 * Appearance.effectiveScale
                                     }
 
-                                    StyledText {
-                                        text: modelData && modelData.total > 0
-                                            ? `${Math.round(modelData.used / (1024*1024*1024))}/${Math.round(modelData.total / (1024*1024*1024))} GB`
-                                            : "--"
-                                        font.pixelSize: Appearance.font.pixelSize.smallest
-                                        font.family: Appearance.font.family.numbers
-                                        color: Appearance.colors.colSubtext
-                                        opacity: 0.8
+                                    ColumnLayout {
+                                        Layout.fillWidth: true
+                                        spacing: 2 * Appearance.effectiveScale
+
+                                        RowLayout {
+                                            Layout.fillWidth: true
+                                            spacing: 6 * Appearance.effectiveScale
+
+                                            StyledText {
+                                                Layout.fillWidth: true
+                                                text: modelData
+                                                    ? (modelData.hasAlias ? modelData.label : `"${modelData.label}"`)
+                                                    : ""
+                                                font.pixelSize: Appearance.font.pixelSize.smallest
+                                                font.weight: Font.DemiBold
+                                                color: Appearance.colors.colSubtext
+                                                elide: Text.ElideRight
+                                            }
+
+                                            StyledText {
+                                                text: modelData ? `${Math.round(modelData.usage * 100)}%` : ""
+                                                font.pixelSize: Appearance.font.pixelSize.smaller
+                                                font.weight: Font.DemiBold
+                                                font.family: Appearance.font.family.numbers
+                                                color: Appearance.m3colors.m3onSurface
+                                            }
+                                        }
+
+                                        StyledText {
+                                            text: modelData && modelData.total > 0
+                                                ? `${Math.round(modelData.used / (1024*1024*1024))}/${Math.round(modelData.total / (1024*1024*1024))} GB`
+                                                : "--"
+                                            font.pixelSize: Appearance.font.pixelSize.smallest
+                                            font.family: Appearance.font.family.numbers
+                                            color: Appearance.colors.colSubtext
+                                            opacity: 0.8
+                                        }
                                     }
                                 }
                             }
                         }
                     }
+
+                    onItemSelected: {
+                        GlobalStates.systemMonitorIndex = 0;
+                        GlobalStates.performanceSubIndex = 5;
+                        GlobalStates.activateSystemMonitor();
+                    }
                 }
 
-                onItemSelected: {
-                    GlobalStates.systemMonitorIndex = 0;
-                    GlobalStates.performanceSubIndex = 5;
-                    GlobalStates.activateSystemMonitor();
+                MoreCard {
+                    visible: SystemData.diskStats.count > 2
+                    onClicked: {
+                        GlobalStates.systemMonitorIndex = 0;
+                        GlobalStates.performanceSubIndex = 5;
+                        GlobalStates.activateSystemMonitor();
+                    }
                 }
             }
 
-            MoreCard {
-                visible: SystemData.diskStats.count > 2
+            // Refresh Rate Toggle Button (60Hz <-> 120Hz)
+            RippleButton {
+                id: refreshRateBtn
+                Layout.fillWidth: true
+                Layout.preferredWidth: 1
+                implicitHeight: 56 * Appearance.effectiveScale
+                buttonRadius: Appearance.rounding.normal
+                colBackground: root.isHighRefresh
+                    ? Appearance.colors.colPrimaryContainer
+                    : Appearance.colors.colLayer2
+                colBackgroundHover: root.isHighRefresh
+                    ? Functions.ColorUtils.mix(Appearance.colors.colPrimaryContainer, Appearance.colors.colOnPrimaryContainer, 0.90)
+                    : Appearance.colors.colLayer2Hover
+                colRipple: root.isHighRefresh
+                    ? Functions.ColorUtils.applyAlpha(Appearance.colors.colOnPrimaryContainer, 0.16)
+                    : Appearance.colors.colLayer2Active
                 onClicked: {
-                    GlobalStates.systemMonitorIndex = 0;
-                    GlobalStates.performanceSubIndex = 5;
-                    GlobalStates.activateSystemMonitor();
+                    if (refreshToggleProc.running) return;
+                    root._togglingRefresh = true
+                    refreshToggleProc.running = true
+                }
+
+                contentItem: RowLayout {
+                    anchors.fill: parent
+                    anchors.leftMargin: 10 * Appearance.effectiveScale
+                    anchors.rightMargin: 10 * Appearance.effectiveScale
+                    spacing: 10 * Appearance.effectiveScale
+
+                    Item {
+                        implicitWidth: 30 * Appearance.effectiveScale
+                        implicitHeight: 30 * Appearance.effectiveScale
+
+                        MaterialShape {
+                            anchors.fill: parent
+                            shape: root.isHighRefresh ? MaterialShape.Shape.Cookie4Sided : MaterialShape.Shape.Circle
+                            color: root.isHighRefresh
+                                ? Appearance.colors.colPrimary
+                                : Functions.ColorUtils.applyAlpha(Appearance.colors.colPrimary, 0.18)
+                        }
+
+                        MaterialSymbol {
+                            anchors.centerIn: parent
+                            text: "speed"
+                            iconSize: 14 * Appearance.effectiveScale
+                            color: root.isHighRefresh
+                                ? Appearance.colors.colOnPrimary
+                                : Appearance.colors.colPrimary
+                        }
+                    }
+
+                    ColumnLayout {
+                        Layout.fillWidth: true
+                        spacing: 1 * Appearance.effectiveScale
+
+                        StyledText {
+                            Layout.fillWidth: true
+                            text: I18nService.tr("REFRESH")
+                            font.pixelSize: Appearance.font.pixelSize.smallest
+                            font.weight: Font.DemiBold
+                            color: root.isHighRefresh
+                                ? Functions.ColorUtils.applyAlpha(Appearance.colors.colOnPrimaryContainer, 0.78)
+                                : Appearance.colors.colSubtext
+                            elide: Text.ElideRight
+                        }
+
+                        RowLayout {
+                            Layout.fillWidth: true
+                            spacing: 4 * Appearance.effectiveScale
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: root._togglingRefresh
+                                    ? "..."
+                                    : (root.isHighRefresh ? "120 Hz" : "60 Hz")
+                                font.pixelSize: Appearance.font.pixelSize.normal
+                                font.weight: Font.Bold
+                                font.family: Appearance.font.family.numbers
+                                color: root.isHighRefresh
+                                    ? Appearance.colors.colOnPrimaryContainer
+                                    : Appearance.m3colors.m3onSurface
+                                elide: Text.ElideRight
+                            }
+
+                            StyledText {
+                                text: root.isHighRefresh ? "→ 60" : "→ 120"
+                                font.pixelSize: Appearance.font.pixelSize.smallest
+                                font.family: Appearance.font.family.numbers
+                                color: root.isHighRefresh
+                                    ? Functions.ColorUtils.applyAlpha(Appearance.colors.colOnPrimaryContainer, 0.72)
+                                    : Appearance.colors.colSubtext
+                            }
+                        }
+                    }
+                }
+
+                StyledToolTip {
+                    text: root.isHighRefresh
+                        ? I18nService.tr("Switch display to 60 Hz")
+                        : I18nService.tr("Switch display to 120 Hz")
                 }
             }
         }

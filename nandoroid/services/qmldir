@@ -36,7 +36,6 @@ singleton AppSearch AppSearch.qml
 singleton SearchRegistry SearchRegistry.qml
 singleton ScheduleService ScheduleService.qml
 singleton SmartAutomation SmartAutomation.qml
-singleton TranslationService TranslationService.qml
 singleton WallhavenService WallhavenService.qml
 singleton WallpaperEngineService WallpaperEngineService.qml
 singleton MpvpaperService MpvpaperService.qml
@@ -56,3 +55,4 @@ singleton SnackbarService SnackbarService.qml
 singleton MatugenPreviewService MatugenPreviewService.qml
 singleton OmarchyThemeService OmarchyThemeService.qml
 singleton ProjectService ProjectService.qml
+singleton GoogleCalendarService GoogleCalendarService.qml

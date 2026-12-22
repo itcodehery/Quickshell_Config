@@ -25,13 +25,19 @@ RowLayout {
     on_MinuteTriggerChanged: root._recomputeSummary()
     property var _scheduleTrigger: ScheduleService.events
     on_ScheduleTriggerChanged: root._recomputeSummary()
+    property var _googleTrigger: GoogleCalendarService.events
+    on_GoogleTriggerChanged: root._recomputeSummary()
     property var _reminderTrigger: ReminderService.reminders
     on_ReminderTriggerChanged: root._recomputeSummary()
     Component.onCompleted: root._recomputeSummary()
     // Build a flat list of all dates this event applies to (expand recurring)
-    // Combined events for calendar: schedule + reminders (not yet fired)
+    // Combined events for calendar: local schedule + Google Calendar + reminders (not yet fired)
     readonly property var allEvents: {
         let combined = ScheduleService.events.slice();
+        const gEvents = GoogleCalendarService.events;
+        for (let i = 0; i < gEvents.length; i++) {
+            combined.push(gEvents[i]);
+        }
         for (const r of ReminderService.reminders) {
             if (r.fired) continue;
             combined.push({
@@ -65,13 +71,16 @@ RowLayout {
         const nowFrac = (now.getHours() * 60 + now.getMinutes()) / 1440;
         const today = root._todayStr;
         const todays = root._getEventsForDate(today).slice().sort((a, b) => {
-            return (a.time || "00:00").localeCompare(b.time || "00:00");
+            return (a.time || "99:99").localeCompare(b.time || "99:99");
         });
-        // Now: event whose start <= now and end > now
-        for (let ev of todays) {
-            const s = root._frac(ev.time) ?? 0;
+        const todaysTimed = todays.filter(ev => !ev.allDay && ev.time);
+        const todaysAllDay = todays.filter(ev => ev.allDay || !ev.time);
+        // Now: timed event whose start <= now and end > now
+        for (let ev of todaysTimed) {
+            const s = root._frac(ev.time);
+            if (s === null) continue;
             const e = root._frac(ev.endTime);
-            const end = (e !== null && e > s) ? e : 1;
+            const end = (e !== null && e > s) ? e : Math.min(1, s + 1 / 24);
             if (nowFrac >= s && nowFrac < end) {
                 root._summary = {
                     "state": "now",
@@ -81,10 +90,10 @@ RowLayout {
                 return;
             }
         }
-        // Next event today
-        for (let ev of todays) {
-            const s = root._frac(ev.time) ?? 0;
-            if (s > nowFrac) {
+        // Next timed event today
+        for (let ev of todaysTimed) {
+            const s = root._frac(ev.time);
+            if (s !== null && s > nowFrac) {
                 root._summary = {
                     "state": "nextToday",
                     "ev": ev
@@ -93,6 +102,16 @@ RowLayout {
                 return;
             }
         }
+        // All-day event today (holiday, birthday, task, etc.)
+        if (todaysAllDay.length > 0) {
+            const activeAllDay = todaysAllDay.find(ev => !(ev.kind === "task" && ev.done)) || todaysAllDay[0];
+            root._summary = {
+                "state": "todayAllDay",
+                "ev": activeAllDay
+            };
+            root._syncSummaryDisplay();
+            return;
+        }
         // Next future event (bounded search)
         for (let i = 1; i <= 60; i++) {
             const d = new Date(now.getTime() + i * 8.64e+07);
@@ -100,6 +119,9 @@ RowLayout {
             const evs = root._getEventsForDate(ds);
             if (evs.length) {
                 evs.sort((a, b) => {
+                    const aAll = (a.allDay || !a.time) ? 1 : 0;
+                    const bAll = (b.allDay || !b.time) ? 1 : 0;
+                    if (aAll !== bAll) return aAll - bAll;
                     return (a.time || "00:00").localeCompare(b.time || "00:00");
                 });
                 root._summary = {
@@ -120,12 +142,15 @@ RowLayout {
         const s = root._summary;
         if (s.ev && s.ev._isReminder) {
             root._summaryIcon = "notifications_active";
+        } else if (s.ev && s.ev._isGoogle && s.ev.kind && s.ev.kind !== "event") {
+            root._summaryIcon = GoogleCalendarService.kindIcon(s.ev.kind, s.ev.done);
         } else {
             switch (s.state) {
             case "now":
                 root._summaryIcon = "timer";
                 break;
             case "nextToday":
+            case "todayAllDay":
                 root._summaryIcon = "today";
                 break;
             case "nextLater":
@@ -142,13 +167,16 @@ RowLayout {
         }
 
         root._summaryTitle = s.ev.title;
-        const start = calWidget._displayTime(s.ev.time);
-        const end = s.ev.endTime ? calWidget._displayTime(s.ev.endTime) : "";
+        const isAllDay = Boolean(s.ev.allDay) || !s.ev.time;
+        const start = isAllDay ? I18nService.tr("All day") : calWidget._displayTime(s.ev.time);
+        const end = (!isAllDay && s.ev.endTime) ? calWidget._displayTime(s.ev.endTime) : "";
         const range = end && end !== start ? start + " - " + end : start;
         if (s.state === "now")
             root._summarySub = I18nService.tr("Now") + " · " + range;
         else if (s.state === "nextToday")
             root._summarySub = I18nService.tr("Next today") + " · " + start;
+        else if (s.state === "todayAllDay")
+            root._summarySub = I18nService.tr("Today") + " · " + (s.ev.kind === "task" ? (s.ev.calendarName || I18nService.tr("Task")) : I18nService.tr("All day"));
         else
             root._summarySub = I18nService.tr("Next") + " · " + root._dayLabelFor(s.dayStr) + " · " + start;
     }

@@ -28,3 +28,4 @@ __pycache__/
 *.zip
 
 google_calendar_credentials.json
+app_usage.json

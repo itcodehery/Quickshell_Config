@@ -113,9 +113,50 @@ Item {
                 implicitHeight: 32 * Appearance.effectiveScale
             }
 
-            // Navigation group: ‹ ›
+            // Google Calendar sync / connect + Navigation group: ‹ ›
             RowLayout {
                 spacing: 4 * Appearance.effectiveScale
+
+                RippleButton {
+                    implicitWidth: 32 * Appearance.effectiveScale
+                    implicitHeight: 32 * Appearance.effectiveScale
+                    buttonRadius: 16 * Appearance.effectiveScale
+                    colBackground: "transparent"
+                    colBackgroundHover: Appearance.colors.colLayer2
+                    colRipple: Appearance.colors.colLayer2Active
+                    onClicked: {
+                        if (GoogleCalendarService.status === "needs_auth")
+                            GoogleCalendarService.connect();
+                        else
+                            GoogleCalendarService.sync(true);
+                    }
+
+                    MaterialSymbol {
+                        anchors.centerIn: parent
+                        text: GoogleCalendarService.status === "needs_auth"
+                            ? "link"
+                            : (GoogleCalendarService.status === "error" ? "sync_problem" : "sync")
+                        iconSize: 18 * Appearance.effectiveScale
+                        color: GoogleCalendarService.status === "error"
+                            ? Appearance.m3colors.m3error
+                            : ((GoogleCalendarService.status === "needs_auth" || GoogleCalendarService.syncing)
+                                ? Appearance.colors.colPrimary
+                                : Appearance.m3colors.m3onSurface)
+                    }
+
+                    StyledToolTip {
+                        text: {
+                            if (GoogleCalendarService.syncing)
+                                return I18nService.tr("Syncing Google Calendar...");
+                            if (GoogleCalendarService.status === "needs_auth")
+                                return I18nService.tr("Reconnect Google Calendar");
+                            if (GoogleCalendarService.status === "error")
+                                return I18nService.tr("Google sync error — click to retry");
+                            return I18nService.tr("Sync Google Calendar");
+                        }
+                    }
+
+                }
 
                 RippleButton {
                     implicitWidth: 32 * Appearance.effectiveScale
@@ -181,6 +222,157 @@ Item {
             // same distance from the card edge as the grid does on the right.
             anchors.leftMargin: 0
             spacing: 8 * Appearance.effectiveScale
+
+            // ── Google Calendar Auth / Status Banner ──
+            Rectangle {
+                id: gcalBanner
+                readonly property bool showBanner: GoogleCalendarService.status === "needs_auth"
+                    || GoogleCalendarService.status === "needs_credentials"
+                    || GoogleCalendarService.status === "error"
+                visible: showBanner
+                Layout.fillWidth: true
+                Layout.leftMargin: 12 * Appearance.effectiveScale
+                implicitHeight: bannerRow.implicitHeight + 14 * Appearance.effectiveScale
+                radius: Appearance.rounding.normal
+                color: GoogleCalendarService.status === "error"
+                    ? Functions.ColorUtils.applyAlpha(Appearance.m3colors.m3errorContainer, 0.7)
+                    : Appearance.m3colors.m3surfaceContainerHigh
+
+                RowLayout {
+                    id: bannerRow
+                    anchors.fill: parent
+                    anchors.margins: 7 * Appearance.effectiveScale
+                    anchors.leftMargin: 10 * Appearance.effectiveScale
+                    anchors.rightMargin: 8 * Appearance.effectiveScale
+                    spacing: 8 * Appearance.effectiveScale
+
+                    MaterialSymbol {
+                        text: GoogleCalendarService.status === "error" ? "warning" : "calendar_add_on"
+                        iconSize: 16 * Appearance.effectiveScale
+                        color: GoogleCalendarService.status === "error"
+                            ? Appearance.m3colors.m3error
+                            : Appearance.colors.colPrimary
+                    }
+
+                    StyledText {
+                        Layout.fillWidth: true
+                        text: {
+                            if (GoogleCalendarService.status === "needs_credentials")
+                                return I18nService.tr("Add google_calendar_credentials.json in ~/.config/quickshell/");
+                            if (GoogleCalendarService.status === "needs_auth")
+                                return GoogleCalendarService.error || I18nService.tr("Connect Google Calendar to sync events");
+                            return I18nService.tr("Google Calendar sync error: ") + GoogleCalendarService.error;
+                        }
+                        font.pixelSize: Appearance.font.pixelSize.smaller
+                        color: Appearance.m3colors.m3onSurface
+                        elide: Text.ElideRight
+                    }
+
+                    RippleButton {
+                        visible: GoogleCalendarService.status === "needs_auth" || GoogleCalendarService.status === "error"
+                        implicitWidth: bannerBtnText.implicitWidth + 18 * Appearance.effectiveScale
+                        implicitHeight: 26 * Appearance.effectiveScale
+                        buttonRadius: 13 * Appearance.effectiveScale
+                        colBackground: Appearance.colors.colPrimary
+                        colBackgroundHover: Functions.ColorUtils.mix(Appearance.colors.colPrimary, Appearance.m3colors.m3onPrimary, 0.9)
+                        onClicked: {
+                            if (GoogleCalendarService.status === "needs_auth")
+                                GoogleCalendarService.connect();
+                            else
+                                GoogleCalendarService.sync(true);
+                        }
+
+                        StyledText {
+                            id: bannerBtnText
+                            anchors.centerIn: parent
+                            text: GoogleCalendarService.syncing
+                                ? "..."
+                                : (GoogleCalendarService.status === "needs_auth" ? I18nService.tr("Connect") : I18nService.tr("Retry"))
+                            font.pixelSize: Appearance.font.pixelSize.smaller
+                            font.weight: Font.Medium
+                            color: Appearance.m3colors.m3onPrimary
+                        }
+                    }
+                }
+            }
+
+            // ── All-day Google Calendar strip (holidays, birthdays, tasks, all-day events) ──
+            Flow {
+                visible: ctrl.dayAllDayEvents.length > 0
+                Layout.fillWidth: true
+                Layout.leftMargin: ctrl.gutterWidth
+                spacing: 6 * Appearance.effectiveScale
+
+                Repeater {
+                    model: ctrl.dayAllDayEvents
+
+                    delegate: Rectangle {
+                        id: allDayChip
+                        required property var modelData
+                        readonly property color accent: GoogleCalendarService.kindAccentColor(modelData)
+                        readonly property bool hasLink: Boolean(modelData.htmlLink)
+
+                        height: 26 * Appearance.effectiveScale
+                        width: Math.min(allDayChipRow.implicitWidth + 16 * Appearance.effectiveScale, parent.width)
+                        radius: 13 * Appearance.effectiveScale
+                        color: allDayMouse.containsMouse
+                            ? Functions.ColorUtils.applyAlpha(accent, 0.24)
+                            : Functions.ColorUtils.applyAlpha(accent, 0.14)
+                        border.width: 1
+                        border.color: Functions.ColorUtils.applyAlpha(accent, 0.3)
+
+                        RowLayout {
+                            id: allDayChipRow
+                            anchors.verticalCenter: parent.verticalCenter
+                            anchors.left: parent.left
+                            anchors.leftMargin: 8 * Appearance.effectiveScale
+                            anchors.rightMargin: 8 * Appearance.effectiveScale
+                            width: Math.min(implicitWidth, allDayChip.width - 16 * Appearance.effectiveScale)
+                            spacing: 5 * Appearance.effectiveScale
+
+                            MaterialSymbol {
+                                text: GoogleCalendarService.kindIcon(allDayChip.modelData.kind, allDayChip.modelData.done)
+                                iconSize: 13 * Appearance.effectiveScale
+                                color: allDayChip.accent
+                            }
+
+                            StyledText {
+                                Layout.fillWidth: true
+                                text: allDayChip.modelData.title
+                                font.pixelSize: Appearance.font.pixelSize.smaller
+                                font.weight: Font.Medium
+                                font.strikeout: allDayChip.modelData.kind === "task" && Boolean(allDayChip.modelData.done)
+                                color: Appearance.m3colors.m3onSurface
+                                opacity: (allDayChip.modelData.kind === "task" && Boolean(allDayChip.modelData.done)) ? 0.55 : 1.0
+                                elide: Text.ElideRight
+                            }
+                        }
+
+                        MouseArea {
+                            id: allDayMouse
+                            anchors.fill: parent
+                            hoverEnabled: true
+                            cursorShape: allDayChip.hasLink ? Qt.PointingHandCursor : Qt.ArrowCursor
+                            onClicked: {
+                                if (allDayChip.hasLink)
+                                    GoogleCalendarService.openEvent(allDayChip.modelData.htmlLink);
+                            }
+                        }
+
+                        StyledToolTip {
+                            text: {
+                                const parts = [allDayChip.modelData.title];
+                                if (allDayChip.modelData.calendarName)
+                                    parts.push(allDayChip.modelData.calendarName);
+                                if (allDayChip.hasLink)
+                                    parts.push(I18nService.tr("Click to open in Google Calendar"));
+                                return parts.join(" · ");
+                            }
+                            alternativeVisibleCondition: allDayMouse.containsMouse
+                        }
+                    }
+                }
+            }
 
             // ── Hour grid timeline ──
             Rectangle {
@@ -290,9 +482,13 @@ Item {
                                     // ── Event block ──
                                     Rectangle {
                                         id: evBlock
+                                        readonly property bool isGoogle: Boolean(blockDelegate.ev._isGoogle)
+                                        readonly property color googleAccent: isGoogle ? GoogleCalendarService.kindAccentColor(blockDelegate.ev) : Appearance.colors.colSecondary
                                         visible: !blockDelegate.isRem
                                         radius: Appearance.rounding.small
-                                        color: blockDelegate.ev.focus ? Appearance.m3colors.m3tertiaryContainer : rootView.eventContainer
+                                        color: isGoogle
+                                            ? Functions.ColorUtils.mix(googleAccent, Appearance.m3colors.m3surfaceContainerHigh, 0.18)
+                                            : (blockDelegate.ev.focus ? Appearance.m3colors.m3tertiaryContainer : rootView.eventContainer)
                                         clip: true
 
                                         anchors {
@@ -303,14 +499,31 @@ Item {
                                             rightMargin: 1 * Appearance.effectiveScale
                                         }
 
+                                        // Subtle Google Calendar accent bar
+                                        Rectangle {
+                                            visible: evBlock.isGoogle
+                                            width: 3 * Appearance.effectiveScale
+                                            radius: 1.5 * Appearance.effectiveScale
+                                            color: evBlock.googleAccent
+                                            anchors {
+                                                left: parent.left
+                                                leftMargin: 3 * Appearance.effectiveScale
+                                                top: parent.top
+                                                topMargin: 4 * Appearance.effectiveScale
+                                                bottom: parent.bottom
+                                                bottomMargin: 4 * Appearance.effectiveScale
+                                            }
+                                        }
+
                                         property bool isCompact: height <= (ctrl.hourHeight * 1.05)
                                         property string timeStr: ctrl._displayTime(blockDelegate.ev.time) + (blockDelegate.ev.endTime && blockDelegate.ev.endTime !== blockDelegate.ev.time ? " - " + ctrl._displayTime(blockDelegate.ev.endTime) : "")
 
                                         Item {
+                                            readonly property bool useFocusColors: !evBlock.isGoogle && blockDelegate.ev.focus
                                             anchors {
                                                 fill: parent
                                                 topMargin: evBlock.isCompact ? 0 : (6 * Appearance.effectiveScale)
-                                                leftMargin: 10 * Appearance.effectiveScale
+                                                leftMargin: (evBlock.isGoogle ? 12 : 10) * Appearance.effectiveScale
                                                 rightMargin: 8 * Appearance.effectiveScale
                                             }
 
@@ -327,7 +540,7 @@ Item {
                                                     text: blockDelegate.ev.title
                                                     font.pixelSize: Appearance.font.pixelSize.small
                                                     font.weight: Font.Medium
-                                                    color: blockDelegate.ev.focus ? Appearance.m3colors.m3onTertiaryContainer : Appearance.m3colors.m3onSurface
+                                                    color: parent.parent.useFocusColors ? Appearance.m3colors.m3onTertiaryContainer : Appearance.m3colors.m3onSurface
                                                     elide: Text.ElideRight
                                                     Layout.fillWidth: true
                                                 }
@@ -337,7 +550,7 @@ Item {
                                                     text: "\u00b7"
                                                     font.pixelSize: Appearance.font.pixelSize.small
                                                     font.weight: Font.Medium
-                                                    color: blockDelegate.ev.focus ? Functions.ColorUtils.applyAlpha(Appearance.m3colors.m3onTertiaryContainer, 0.75) : Appearance.colors.colSubtext
+                                                    color: parent.parent.useFocusColors ? Functions.ColorUtils.applyAlpha(Appearance.m3colors.m3onTertiaryContainer, 0.75) : Appearance.colors.colSubtext
                                                     Layout.alignment: Qt.AlignVCenter
                                                 }
 
@@ -345,7 +558,7 @@ Item {
                                                     visible: evBlock.timeStr !== ""
                                                     text: evBlock.timeStr
                                                     font.pixelSize: Appearance.font.pixelSize.smallest
-                                                    color: blockDelegate.ev.focus ? Functions.ColorUtils.applyAlpha(Appearance.m3colors.m3onTertiaryContainer, 0.75) : Appearance.colors.colSubtext
+                                                    color: parent.parent.useFocusColors ? Functions.ColorUtils.applyAlpha(Appearance.m3colors.m3onTertiaryContainer, 0.75) : Appearance.colors.colSubtext
                                                     Layout.alignment: Qt.AlignVCenter
                                                 }
                                             }
@@ -356,7 +569,7 @@ Item {
                                                 text: blockDelegate.ev.title
                                                 font.pixelSize: Appearance.font.pixelSize.small
                                                 font.weight: Font.Medium
-                                                color: blockDelegate.ev.focus ? Appearance.m3colors.m3onTertiaryContainer : Appearance.m3colors.m3onSurface
+                                                color: parent.useFocusColors ? Appearance.m3colors.m3onTertiaryContainer : Appearance.m3colors.m3onSurface
                                                 wrapMode: Text.Wrap
                                                 maximumLineCount: 2
                                                 elide: Text.ElideRight
@@ -371,7 +584,7 @@ Item {
                                                 visible: !evBlock.isCompact
                                                 text: evBlock.timeStr
                                                 font.pixelSize: Appearance.font.pixelSize.smallest
-                                                color: blockDelegate.ev.focus ? Functions.ColorUtils.applyAlpha(Appearance.m3colors.m3onTertiaryContainer, 0.75) : Appearance.colors.colSubtext
+                                                color: parent.useFocusColors ? Functions.ColorUtils.applyAlpha(Appearance.m3colors.m3onTertiaryContainer, 0.75) : Appearance.colors.colSubtext
                                                 elide: Text.ElideRight
                                                 anchors {
                                                     top: evTitle.bottom
@@ -384,8 +597,14 @@ Item {
 
                                         MouseArea {
                                             anchors.fill: parent
-                                            cursorShape: Qt.PointingHandCursor
-                                            onClicked: ctrl.openEditorEdit(blockDelegate.ev.id)
+                                            cursorShape: (evBlock.isGoogle && !blockDelegate.ev.htmlLink) ? Qt.ArrowCursor : Qt.PointingHandCursor
+                                            onClicked: {
+                                                if (evBlock.isGoogle) {
+                                                    GoogleCalendarService.openEvent(blockDelegate.ev.htmlLink);
+                                                } else {
+                                                    ctrl.openEditorEdit(blockDelegate.ev.id);
+                                                }
+                                            }
                                         }
                                     }
 
@@ -578,7 +797,7 @@ Item {
                 ColumnLayout {
                     anchors.centerIn: parent
                     spacing: 8 * Appearance.effectiveScale
-                    visible: ctrl.dayEvents.length === 0 && ctrl.dayReminders.length === 0
+                    visible: ctrl.dayEvents.length === 0 && ctrl.dayAllDayEvents.length === 0 && ctrl.dayReminders.length === 0
                     opacity: visible ? 1 : 0
 
                     MaterialSymbol {

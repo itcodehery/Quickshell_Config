@@ -472,7 +472,7 @@ PanelWindow {
             root.openSubmenuComponent = null;
             GlobalStates.desktopContextMenuOpen = false;
             if (openThemeSwitcher) {
-                GlobalStates.openDashboardTab(5)
+                GlobalStates.openDashboardTab(4)
             }
         }
     }

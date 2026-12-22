@@ -69,9 +69,20 @@ Item {
     }
     // ── Events for the selected day ──
     // Recurrence matching delegated to ScheduleService.eventOccursOn — single source of truth.
+    readonly property var dayGoogleEvents: {
+        const _ = GoogleCalendarService.eventsByDate;
+        return GoogleCalendarService.getEventsForDate(root._dayDate);
+    }
+    readonly property var dayAllDayEvents: {
+        return root.dayGoogleEvents.filter(ev => ev.allDay || !ev.time);
+    }
     readonly property var dayEvents: {
         const day = root._dayDate;
         const list = ScheduleService.events.filter(ev => ScheduleService.eventOccursOn(ev, day));
+        const timedGoogle = root.dayGoogleEvents.filter(ev => !ev.allDay && ev.time);
+        for (let i = 0; i < timedGoogle.length; i++) {
+            list.push(timedGoogle[i]);
+        }
         list.sort((a, b) => (a.time || "00:00").localeCompare(b.time || "00:00"));
         return list;
     }
