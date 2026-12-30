@@ -394,7 +394,7 @@ Item {
                     anchors.centerIn: parent
                     font.pixelSize: Appearance.font.pixelSize.small
                     color: Appearance.m3colors.m3onPrimary
-                    font.weight: Font.DemiBold
+                    font.weight: Font.Bold
                     verticalAlignment: Text.AlignVCenter
                     horizontalAlignment: Text.AlignHCenter
                     text: m3ClockPill.ampm !== "" ? m3ClockPill.hours.padStart(2, "0") + ":" + m3ClockPill.minutes.padStart(2, "0") : DateTime.currentTime
@@ -677,7 +677,7 @@ Item {
             StyledText {
                 text: DateTime.currentTime
                 font.pixelSize: Appearance.font.pixelSize.small
-                font.weight: Font.Normal
+                font.weight: Font.Bold
                 color: centerTimeWrapper.contentColor
                 horizontalAlignment: Text.AlignHCenter
                 Layout.fillWidth: true

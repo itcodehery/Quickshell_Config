@@ -26,9 +26,10 @@ FocusScope {
     }
 
     readonly property int maxWorkspaces: 20 // Fixed to avoid blinking when switching workspaces
-    readonly property real wsHeight: (screen?.height ?? 1080) * (Config.options.overview.niriScale ?? Config.options.overview.scale ?? 0.5)
-    readonly property real wsPadding: 28
     readonly property real scale: Config.options.overview.niriScale ?? Config.options.overview.scale ?? 0.5
+    readonly property real wsWidth: (screen?.width ?? 1920) * scale
+    readonly property real wsHeight: (screen?.height ?? 1080) * scale
+    readonly property real wsPadding: 28
 
     readonly property real monitorW: screen?.width ?? 1920
     readonly property real monitorH: screen?.height ?? 1080
@@ -45,6 +46,7 @@ FocusScope {
     property string dragWinIndex: ""
     property string localFocusedAddr: "" // for left/right nav: immediate center without waiting for HyprlandData
     property bool firstOpen: true
+    property int targetWsIndex: Math.max(0, Math.min(maxWorkspaces - 1, activeWorkspaceId - 1))
 
     implicitWidth: monitorW
     implicitHeight: monitorH
@@ -139,6 +141,7 @@ FocusScope {
         function onOverviewOpenChanged() {
             if (GlobalStates.overviewOpen) {
                 root.firstOpen = true
+                root.targetWsIndex = Math.max(0, Math.min(root.maxWorkspaces - 1, root.activeWorkspaceId - 1))
                 niriFocusTimer.restart()
                 firstOpenTimer.restart()
                 scrollTimer.restart()
@@ -150,23 +153,29 @@ FocusScope {
     onVisibleChanged: if (visible && GlobalStates.overviewOpen) { root.firstOpen = true; niriFocusTimer.restart(); firstOpenTimer.restart() }
     Component.onCompleted: if (GlobalStates.overviewOpen) { root.firstOpen = true; niriFocusTimer.restart(); firstOpenTimer.restart() }
 
-    onActiveWorkspaceIdChanged: { root.localFocusedAddr = ""; scrollTimer.restart() }
+    onActiveWorkspaceIdChanged: {
+        root.localFocusedAddr = ""
+        root.targetWsIndex = Math.max(0, Math.min(root.maxWorkspaces - 1, root.activeWorkspaceId - 1))
+        scrollTimer.restart()
+    }
+
+    function scrollToTarget(instant) {
+        var targetX = root.targetWsIndex * (root.wsWidth + root.wsPadding)
+        var finalX = Math.min(targetX, Math.max(0, flickableItem.contentWidth - flickableItem.width))
+        if (instant) {
+            scrollAnim.stop()
+            flickableItem.contentX = finalX
+        } else {
+            scrollAnim.to = finalX
+            scrollAnim.restart()
+        }
+    }
 
     Timer {
         id: scrollTimer
-        interval: 50
+        interval: 20
         repeat: false
-        onTriggered: {
-            // Center active workspace
-            var targetY = (root.activeWorkspaceId - 1) * (root.wsHeight + root.wsPadding)
-            var finalY = Math.min(targetY, Math.max(0, flickableItem.contentHeight - flickableItem.height))
-            if (root.firstOpen) {
-                flickableItem.contentY = finalY
-            } else {
-                scrollAnim.to = finalY
-                scrollAnim.restart()
-            }
-        }
+        onTriggered: root.scrollToTarget(root.firstOpen)
     }
     Timer {
         id: firstOpenTimer
@@ -181,16 +190,16 @@ FocusScope {
         repeat: true
         running: root.isDragging
         onTriggered: {
-            const edge = root.height * 0.2
+            const edge = root.width * 0.2
             const speed = 18
-            if (root.ghostY < edge) {
-                const stepUp = speed * (1 - root.ghostY / edge)
-                flickableItem.contentY = Math.max(0, flickableItem.contentY - stepUp)
-            } else if (root.ghostY > root.height - edge) {
-                const stepDown = speed * ((root.ghostY - (root.height - edge)) / edge)
-                flickableItem.contentY = Math.min(
-                    flickableItem.contentHeight - flickableItem.height,
-                    flickableItem.contentY + stepDown
+            if (root.ghostX < edge) {
+                const stepLeft = speed * (1 - root.ghostX / edge)
+                flickableItem.contentX = Math.max(0, flickableItem.contentX - stepLeft)
+            } else if (root.ghostX > root.width - edge) {
+                const stepRight = speed * ((root.ghostX - (root.width - edge)) / edge)
+                flickableItem.contentX = Math.min(
+                    flickableItem.contentWidth - flickableItem.width,
+                    flickableItem.contentX + stepRight
                 )
             }
         }
@@ -263,7 +272,7 @@ FocusScope {
         var rawX = win.at[0] - (mon?.x ?? 0) - (monData.reserved[2] ?? 0)
         var relX = (rawX - bbox.x) * root.scale * fitScale
         var totalW = bbox.w * root.scale * fitScale
-        var centerX = root.implicitWidth / 2
+        var centerX = root.wsWidth / 2
         return centerX - totalW / 2 + relX
     }
 
@@ -292,7 +301,7 @@ FocusScope {
         for (var i = 0; i < items.length; i++) {
             var monD = getMonitorDataForWindow(items[i])
             var cx = getWinXInRow(items[i], monD, fitScale, bbox) + getWinW(items[i], fitScale) / 2
-            var cy = getWinYInRow(items[i], monD, fitScale, bbox) + getWinH(items[i], fitScale) / 2
+            var cy = (root.height - root.wsHeight) / 2 + getWinYInRow(items[i], monD, fitScale, bbox) + getWinH(items[i], fitScale) / 2
             var dx = ghostLocalX - cx
             var dy = ghostLocalY - cy
             var dist = Math.sqrt(dx*dx + dy*dy)
@@ -330,9 +339,9 @@ FocusScope {
     NumberAnimation {
         id: scrollAnim
         target: flickableItem
-        property: "contentY"
-        duration: Appearance.animation.elementMoveExit.duration
-        easing.type: Appearance.animation.elementMove.type
+        property: "contentX"
+        duration: 260
+        easing.type: Easing.OutCubic
     }
 
     Item {
@@ -359,7 +368,7 @@ FocusScope {
         }
     }
 
-    // Solid background + blurred wallpaper backdrop
+    // Solid fallback + blurred current screen backdrop
     Rectangle {
         anchors.fill: parent
         color: Appearance.m3colors.m3surface
@@ -368,38 +377,57 @@ FocusScope {
     Item {
         anchors.fill: parent
         z: -2
-        Image {
-            id: niriBackdropImage
+        ScreencopyView {
+            id: niriBackdropScreen
             anchors.fill: parent
-            source: Config.options.appearance.background.wallpaperPath ?? ""
-            fillMode: Image.PreserveAspectCrop
-            asynchronous: true
-            cache: true
-            visible: false
+            live: false
+            captureSource: root.screen
         }
         GaussianBlur {
-            anchors.fill: niriBackdropImage
-            source: niriBackdropImage
+            anchors.fill: niriBackdropScreen
+            source: niriBackdropScreen
             radius: 64 * Appearance.effectiveScale
             samples: 32
-            cached: true
+            cached: false
         }
         Rectangle {
             anchors.fill: parent
-            color: Functions.ColorUtils.applyAlpha(Appearance.m3colors.m3scrim, 0.15)
+            color: Functions.ColorUtils.applyAlpha(Appearance.m3colors.m3scrim, 0.25)
         }
     }
 
     Flickable {
         id: flickableItem
         anchors.fill: parent
-        contentWidth: width
-        contentHeight: column.implicitHeight
-        flickableDirection: Flickable.VerticalFlick
-        interactive: !root.isDragging
+        contentWidth: wsRow.implicitWidth
+        contentHeight: height
+        flickableDirection: Flickable.HorizontalFlick
+        interactive: false
         boundsBehavior: Flickable.StopAtBounds
         clip: true
-        ScrollBar.vertical: ScrollBar { policy: ScrollBar.AlwaysOff }
+        ScrollBar.horizontal: ScrollBar { policy: ScrollBar.AlwaysOff }
+
+        WheelHandler {
+            id: wheelHandler
+            acceptedDevices: PointerDevice.Mouse | PointerDevice.TouchPad
+            property real accum: 0
+            onWheel: event => {
+                const delta = Math.abs(event.angleDelta.x) > Math.abs(event.angleDelta.y)
+                    ? event.angleDelta.x
+                    : event.angleDelta.y
+                accum += delta
+                if (Math.abs(accum) >= 60) {
+                    const step = accum > 0 ? -1 : 1
+                    accum = 0
+                    const nextIdx = Math.max(0, Math.min(root.maxWorkspaces - 1, root.targetWsIndex + step))
+                    if (nextIdx !== root.targetWsIndex) {
+                        root.targetWsIndex = nextIdx
+                        root.scrollToTarget(false)
+                    }
+                }
+                event.accepted = true
+            }
+        }
 
         // Backdrop: close on empty area
         MouseArea {
@@ -408,13 +436,13 @@ FocusScope {
             onClicked: GlobalStates.closeAllPanels()
         }
 
-        Column {
-            id: column
-            width: parent.width
+        Row {
+            id: wsRow
+            height: parent.height
             spacing: root.wsPadding
-            // Allow workspace 1 and 20 to center
-            topPadding: Math.max(root.wsPadding, flickableItem.height/2 - root.wsHeight/2)
-            bottomPadding: Math.max(root.wsPadding, flickableItem.height/2 - root.wsHeight/2)
+            // Allow workspace 1 and 20 to center horizontally
+            leftPadding: Math.max(root.wsPadding, flickableItem.width/2 - root.wsWidth/2)
+            rightPadding: Math.max(root.wsPadding, flickableItem.width/2 - root.wsWidth/2)
 
             Repeater {
                 model: root.maxWorkspaces
@@ -466,8 +494,12 @@ FocusScope {
                         return totalW/2 - relAx - activeW/2
                     }
 
-                    width: parent.width
-                    height: root.wsHeight
+                    width: root.wsWidth
+                    height: parent.height
+
+                    readonly property real itemCenterX: x + width / 2 - flickableItem.contentX
+                    readonly property real distFromCenter: Math.abs(itemCenterX - flickableItem.width / 2)
+                    readonly property real centerFactor: Math.max(0, 1.0 - distFromCenter / (root.wsWidth + root.wsPadding))
 
                     DropArea {
                         anchors.fill: parent
@@ -498,14 +530,19 @@ FocusScope {
                         }
                     }
 
-                    // Wallpaper
-                    Rectangle {
-                        id: wsCard
+                    Item {
+                        id: wsVisual
                         anchors.centerIn: parent
-                        width: parent.width * (Config.options.overview.niriScale ?? Config.options.overview.scale ?? 0.5)
-                        height: parent.height
+                        width: root.wsWidth
+                        height: root.wsHeight
+                        scale: 0.88 + 0.14 * rowItem.centerFactor
+
+                    // Wallpaper
+                    ClippingRectangle {
+                        id: wsCard
+                        anchors.fill: parent
                         radius: Appearance.rounding.large
-                        color: "red"
+                        color: Appearance.m3colors.m3surfaceContainer
 
                         Behavior on color { ColorAnimation { duration: 200 } }
                         Behavior on border.color { ColorAnimation { duration: 200 } }
@@ -542,19 +579,46 @@ FocusScope {
                         }
                     }
 
+                    // Top-left window names pill (borderless)
+                    Rectangle {
+                        visible: rowItem.wsWindows.length > 0
+                        anchors.top: parent.top
+                        anchors.left: parent.left
+                        anchors.topMargin: 10
+                        anchors.leftMargin: 10
+                        z: 20
+                        radius: Appearance.rounding.small
+                        border.width: 0
+                        color: Functions.ColorUtils.applyAlpha(Appearance.colors.colLayer0, 0.78)
+                        implicitWidth: Math.min(wsVisual.width - 20, wsWinNamesText.implicitWidth + 16)
+                        implicitHeight: wsWinNamesText.implicitHeight + 8
+
+                        StyledText {
+                            id: wsWinNamesText
+                            anchors.fill: parent
+                            anchors.leftMargin: 8
+                            anchors.rightMargin: 8
+                            horizontalAlignment: Text.AlignLeft
+                            verticalAlignment: Text.AlignVCenter
+                            elide: Text.ElideRight
+                            text: rowItem.wsWindows.map(w => w.title || w.class || "").filter(s => s !== "").join(" · ")
+                            font.pixelSize: Appearance.font.pixelSize.smallest
+                            font.weight: Font.Medium
+                            color: Appearance.colors.colOnLayer0
+                        }
+                    }
+
                     // Clip container: clip for dwindle/master, allow overflow for scrolling (not clipped)
                     Item {
                         id: windowClip
-                        anchors.centerIn: parent
-                        width: wsCard.width
-                        height: wsCard.height
+                        anchors.fill: parent
                         clip: GlobalStates.hyprlandLayout !== "scrolling"
                         z: 1
 
                         // Active window border inside clip
                         Rectangle {
                             visible: rowItem.isActiveWs && rowItem.activeWin !== null
-                            x: root.getWinXInRow(rowItem.activeWin, rowItem.activeMonData, rowItem.wsFitScale, rowItem.wsBBox) + rowItem.activeCenterShift - (rowItem.width/2 - wsCard.width/2)
+                            x: root.getWinXInRow(rowItem.activeWin, rowItem.activeMonData, rowItem.wsFitScale, rowItem.wsBBox) + rowItem.activeCenterShift
                             y: root.getWinYInRow(rowItem.activeWin, rowItem.activeMonData, rowItem.wsFitScale, rowItem.wsBBox)
                             width: root.getWinW(rowItem.activeWin, rowItem.wsFitScale)
                             height: root.getWinH(rowItem.activeWin, rowItem.wsFitScale)
@@ -582,7 +646,7 @@ FocusScope {
                                                             root.dragFromWs === rowItem.wsId &&
                                                             root.dragFromPos === index
 
-                            x: root.getWinXInRow(win, winMonData, rowItem.wsFitScale, rowItem.wsBBox) + rowItem.activeCenterShift - (rowItem.width/2 - wsCard.width/2)
+                            x: root.getWinXInRow(win, winMonData, rowItem.wsFitScale, rowItem.wsBBox) + rowItem.activeCenterShift
                             y: root.getWinYInRow(win, winMonData, rowItem.wsFitScale, rowItem.wsBBox)
                             width: root.getWinW(win, rowItem.wsFitScale)
                             height: root.getWinH(win, rowItem.wsFitScale)
@@ -712,6 +776,7 @@ FocusScope {
                         }
                     }
                     }
+                    }
                 }
             }
         }
@@ -719,5 +784,5 @@ FocusScope {
 
     // Expose for OverviewView
     property alias flickable: flickableItem
-    readonly property bool needsScrollbar: flickableItem.contentHeight > flickableItem.height
+    readonly property bool needsScrollbar: flickableItem.contentWidth > flickableItem.width
 }

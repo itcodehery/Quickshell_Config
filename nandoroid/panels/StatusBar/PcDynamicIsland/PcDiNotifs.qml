@@ -87,6 +87,7 @@ Item {
         }
         text: DateTime.currentTime
         font.pixelSize: Appearance.font.pixelSize.small - 2
+        font.weight: Font.Bold
         color: Appearance.colors.colNotchText
         opacity: 0.8
     }

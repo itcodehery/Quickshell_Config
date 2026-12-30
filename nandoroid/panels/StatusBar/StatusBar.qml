@@ -81,7 +81,7 @@ Scope {
             }
 
             color: "transparent"
-            readonly property real bottomCornerExtra: showFullBg ? cornerRadius : ((isHugBg && !isCentered) ? Appearance.rounding.screenRounding : 0)
+            readonly property real bottomCornerExtra: (isFullBg || isAdaptiveBg) ? cornerRadius : ((isHugBg && !isCentered) ? Appearance.rounding.screenRounding : 0)
             implicitHeight: actualStatusBarHeight + bottomCornerExtra
 
             // Define clickable area mask
@@ -158,8 +158,13 @@ Scope {
                 Item {
                     id: barBackgroundLayer
                     anchors.fill: parent
-                    visible: barWindow.showFullBg
-                    opacity: 1.0
+                    clip: true
+                    opacity: barWindow.showFullBg ? 1.0 : 0.0
+                    visible: opacity > 0.005
+
+                    Behavior on opacity {
+                        NumberAnimation { duration: 260; easing.type: Easing.OutCubic }
+                    }
 
                     layer.enabled: true
                     layer.effect: DropShadow {
@@ -193,10 +198,10 @@ Scope {
                         
                         radius: barWindow.isCentered ? barWindow.cornerRadius : 0
 
-                        Behavior on y { NumberAnimation { duration: 550; easing.type: Easing.OutQuint } }
-                        Behavior on width { NumberAnimation { duration: 450; easing.type: Easing.OutQuint } }
-                        Behavior on height { NumberAnimation { duration: 450; easing.type: Easing.OutQuint } }
-                        Behavior on radius { NumberAnimation { duration: 400; easing.type: Easing.OutQuint } }
+                        Behavior on y { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+                        Behavior on width { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+                        Behavior on height { NumberAnimation { duration: 380; easing.type: Easing.OutCubic } }
+                        Behavior on radius { NumberAnimation { duration: 340; easing.type: Easing.OutCubic } }
 
                         // Standard Mode Corners (Bottom)
                         RoundCorner {
@@ -205,6 +210,7 @@ Scope {
                             anchors.leftMargin: barBg.overlap
                             implicitSize: barWindow.cornerRadius; color: parent.color; corner: RoundCorner.CornerEnum.TopLeft
                             opacity: !barWindow.isCentered && barWindow.showFullBg ? 1.0 : 0.0; visible: opacity > 0
+                            Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
                         }
                         RoundCorner {
                             id: stdRightCorner
@@ -212,6 +218,7 @@ Scope {
                             anchors.rightMargin: barBg.overlap
                             implicitSize: barWindow.cornerRadius; color: parent.color; corner: RoundCorner.CornerEnum.TopRight
                             opacity: !barWindow.isCentered && barWindow.showFullBg ? 1.0 : 0.0; visible: opacity > 0
+                            Behavior on opacity { NumberAnimation { duration: 240; easing.type: Easing.OutCubic } }
                         }
                         // HUD Mode Corners (Top sides) - Pull IN and UP
                         RoundCorner {

@@ -104,9 +104,9 @@ Singleton {
                 property real globalScale: 1.0
                 property bool autoScale: true
                 property JsonObject fonts: JsonObject {
-                    property string main: "Plus Jakarta Sans"
-                    property string numbers: "Plus Jakarta Sans"
-                    property string title: "Plus Jakarta Sans"
+                    property string main: "GTAArtDeco"
+                    property string numbers: "GTAArtDeco"
+                    property string title: "GTAArtDeco"
                     property string monospace: "JetBrains Mono NF"
                 }
                 property JsonObject clockFonts: JsonObject {
@@ -252,7 +252,7 @@ property JsonObject background: JsonObject {
                         property string textColorStyle: "onSurface"
                         property int fontSize: 84
                         property int labelFontSize: 42
-                        property string fontFamily: "Plus Jakarta Sans"
+                        property string fontFamily: "GTAArtDeco"
                         property string fontWeight: "Medium"
                         property string labelFontWeight: "Light"
                         property string alignment: "left"
@@ -262,7 +262,7 @@ property JsonObject background: JsonObject {
                         property string textColorStyle: "onSurface"
                         property int fontSize: 84
                         property int labelFontSize: 42
-                        property string fontFamily: "Plus Jakarta Sans"
+                        property string fontFamily: "GTAArtDeco"
                         property string fontWeight: "Medium"
                         property string labelFontWeight: "Light"
                         property string alignment: "left"

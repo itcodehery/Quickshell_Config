@@ -46,7 +46,7 @@ Item {
                 MouseArea {
                     anchors.fill: parent
                     cursorShape: Qt.PointingHandCursor
-                    onClicked: { GlobalStates.dashClockTab = 0; GlobalStates.dashboardOpen = true }
+                    onClicked: { GlobalStates.dashClockTab = 1; GlobalStates.dashboardOpen = true }
                 }
             }
         }

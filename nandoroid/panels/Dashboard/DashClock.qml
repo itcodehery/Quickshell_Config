@@ -19,8 +19,8 @@ Rectangle {
         function onDashClockTabChanged() { root.currentTab = GlobalStates.dashClockTab }
     }
     readonly property var tabModel: [
+        { name: I18nService.tr("Clock"), icon: "schedule" },
         { name: I18nService.tr("Pomodoro"), icon: "av_timer" },
-        { name: I18nService.tr("Stopwatch"), icon: "timer" },
         { name: I18nService.tr("Timer"), icon: "hourglass_bottom" },
         { name: I18nService.tr("Alarm"), icon: "access_alarms" }
     ]
@@ -48,14 +48,14 @@ Rectangle {
                 anchors.fill: parent
                 active: root.currentTab === 0
                 visible: active
-                sourceComponent: PomodoroView {}
+                sourceComponent: ClockView {}
             }
 
             Loader {
                 anchors.fill: parent
                 active: root.currentTab === 1
                 visible: active
-                sourceComponent: StopwatchView {}
+                sourceComponent: PomodoroView {}
             }
 
             Loader {

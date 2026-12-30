@@ -826,7 +826,7 @@ ColumnLayout {
                         enabled: !fontsCol.pixelFontLocked
                         model: SystemFonts.all
                         text: {
-                            if (fontsCol.pixelFontLocked) return "Plus Jakarta Sans";
+                            if (fontsCol.pixelFontLocked) return "GTAArtDeco";
                             if (!Config.ready) return "Default";
                             const useLock = clockStyleSection.activeContext === "lock" || Config.options.appearance.clock.useSameStyle;
                             const val = useLock ? Config.options.appearance.clockFonts.lockscreenTimeFont : Config.options.appearance.clockFonts.desktopTimeFont;

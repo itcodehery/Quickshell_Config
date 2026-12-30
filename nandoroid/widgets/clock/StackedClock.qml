@@ -16,7 +16,7 @@ ColumnLayout {
     readonly property var defaultCfg: ({
         fontSize: 64 * Appearance.effectiveScale,
         labelFontSize: 24 * Appearance.effectiveScale,
-        fontFamily: "Plus Jakarta Sans",
+        fontFamily: "GTAArtDeco",
         fontWeight: "Bold",
         labelFontWeight: "Normal",
         alignment: "center",

@@ -5,6 +5,7 @@ import Quickshell
 import Quickshell.Io
 import Quickshell.Wayland
 import Quickshell.Hyprland
+import Quickshell.Widgets
 import Qt.labs.folderlistmodel
 import "../core"
 import "../core/functions" as Functions
@@ -60,40 +61,57 @@ PanelWindow {
         }
     }
 
-    // Wallpaper folder images
+    // Wallpaper folder images (all wallpapers of the current theme when enabled)
     FolderListModel {
         id: wallpaperFolder
         folder: {
-            const wallPath = Config.options?.appearance?.background?.wallpaperPath ?? ""
+            if (OmarchyThemeService.enabled && Wallpapers.currentThemeDir) {
+                return "file://" + Functions.FileUtils.trimFileProtocol(Wallpapers.currentThemeDir)
+            }
+            const wallPath = Functions.FileUtils.trimFileProtocol(Config.options?.appearance?.background?.wallpaperPath ?? "")
             if (!wallPath || wallPath.length === 0) return ""
             const lastSlash = wallPath.lastIndexOf("/")
-            return "file://" + wallPath.substring(0, lastSlash)
+            return lastSlash > 0 ? ("file://" + wallPath.substring(0, lastSlash)) : ""
         }
         showDirs: false
+        sortField: FolderListModel.Name
         nameFilters: ["*.jpg", "*.jpeg", "*.png", "*.webp"]
-    }
-
-    property int carouselExtraCount: 5
-    property var randomWallpapers: {
-        const current = Functions.FileUtils.trimFileProtocol(Config.options?.appearance?.background?.wallpaperPath ?? "")
-        let all = []
-        for (let i = 0; i < wallpaperFolder.count; i++) {
-            const fp = Functions.FileUtils.trimFileProtocol(wallpaperFolder.get(i, "filePath").toString())
-            if (fp !== current) all.push(fp)
-        }
-        for (let i = all.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            let temp = all[i];
-            all[i] = all[j];
-            all[j] = temp;
-        }
-        return all.slice(0, carouselExtraCount)
     }
 
     property var carouselModel: {
         const current = Functions.FileUtils.trimFileProtocol(Config.options?.appearance?.background?.wallpaperPath ?? "")
-        if (!current || current.length === 0) return randomWallpapers
-        return [current, ...randomWallpapers]
+        let others = []
+        for (let i = 0; i < wallpaperFolder.count; i++) {
+            const fp = Functions.FileUtils.trimFileProtocol(wallpaperFolder.get(i, "filePath").toString())
+            if (fp !== current) others.push(fp)
+        }
+        if (!current || current.length === 0) return others
+        return [current, ...others]
+    }
+
+    readonly property var quickApps: [
+        { label: "Zen Browser", ids: ["zen", "zen-browser", "app.zen_browser.zen"], svgIcon: "zen-browser-symbolic", fallbackCmd: ["zen-browser"] },
+        { label: "Spotify", ids: ["spotify", "com.spotify.Client"], svgIcon: "spotify-symbolic", fallbackCmd: ["spotify"] },
+        { label: "Files", ids: ["folio", "org.gnome.Nautilus", "nautilus", "thunar", "dolphin"], svgIcon: "files-symbolic", fallbackCmd: ["folio"] },
+        { label: "LocalSend", ids: ["localsend", "org.localsend.localsend_app"], svgIcon: "localsend-symbolic", fallbackCmd: ["localsend"] }
+    ]
+
+    function findDesktopEntry(ids, fallbackName) {
+        for (let i = 0; i < ids.length; i++) {
+            const entry = DesktopEntries.byId(ids[i])
+            if (entry) return entry
+        }
+        return DesktopEntries.heuristicLookup(fallbackName)
+    }
+
+    function launchQuickApp(appConfig) {
+        const entry = findDesktopEntry(appConfig.ids, appConfig.label)
+        if (entry) {
+            entry.execute()
+        } else if (appConfig.fallbackCmd && appConfig.fallbackCmd.length > 0) {
+            Quickshell.execDetached(appConfig.fallbackCmd)
+        }
+        root.close()
     }
 
     Rectangle {
@@ -154,6 +172,9 @@ PanelWindow {
                     anchors.fill: parent
                     anchors.margins: 10 * Appearance.effectiveScale
                     model: root.carouselModel
+                    largeItemWidthRatio: 0.52
+                    mediumItemWidthRatio: 0.30
+                    smallItemWidthRatio: 0.14
                     isOpen: root.visible
                     showFooter: true
                     onWallpaperSelected: (path) => {
@@ -163,6 +184,75 @@ PanelWindow {
                     onOpenMoreWallpapers: {
                         GlobalStates.wallpaperSelectorOpen = true
                         root.close()
+                    }
+                }
+            }
+
+            // --- Quick Launch App Strip ---
+            SegmentedWrapper {
+                id: quickAppsStrip
+                visible: root.activeConfigObject === null
+                Layout.fillWidth: true
+                Layout.preferredHeight: Appearance.sizes.contextMenuItemHeight + (12 * Appearance.effectiveScale)
+                orientation: Qt.Vertical
+                maxRadius: Appearance.rounding.normal
+                smallRadius: Appearance.rounding.verysmall
+                color: Appearance.colors.colLayer0
+                hasShadow: true
+
+                HoverHandler {
+                    onHoveredChanged: if (hovered) root.openSubmenuComponent = null
+                }
+
+                content: RowLayout {
+                    id: quickAppsRow
+                    readonly property real pad: 4 * Appearance.effectiveScale
+                    readonly property real innerRadius: 4 * Appearance.effectiveScale
+                    anchors.fill: parent
+                    anchors.margins: pad
+                    spacing: pad
+
+                    Repeater {
+                        model: root.quickApps
+                        delegate: RippleButton {
+                            id: appBtn
+                            required property var modelData
+                            required property int index
+                            readonly property bool isFirst: index === 0
+                            readonly property bool isLast: index === root.quickApps.length - 1
+
+                            Layout.fillWidth: true
+                            Layout.fillHeight: true
+                            buttonRadius: 0
+                            topLeftRadius: isFirst ? Math.max(quickAppsRow.innerRadius, quickAppsStrip.rTopLeft - quickAppsRow.pad) : quickAppsRow.innerRadius
+                            bottomLeftRadius: isFirst ? Math.max(quickAppsRow.innerRadius, quickAppsStrip.rBottomLeft - quickAppsRow.pad) : quickAppsRow.innerRadius
+                            topRightRadius: isLast ? Math.max(quickAppsRow.innerRadius, quickAppsStrip.rTopRight - quickAppsRow.pad) : quickAppsRow.innerRadius
+                            bottomRightRadius: isLast ? Math.max(quickAppsRow.innerRadius, quickAppsStrip.rBottomRight - quickAppsRow.pad) : quickAppsRow.innerRadius
+                            colBackground: "transparent"
+                            colBackgroundHover: Appearance.colors.colLayer1Hover
+                            colRipple: Appearance.colors.colLayer1Active
+
+                            onClicked: root.launchQuickApp(modelData)
+
+                            contentItem: Item {
+                                CustomIcon {
+                                    anchors.centerIn: parent
+                                    width: 22 * Appearance.effectiveScale
+                                    height: 22 * Appearance.effectiveScale
+                                    source: modelData.svgIcon
+                                    colorize: true
+                                    color: appBtn.hovered ? Appearance.colors.colPrimary : Appearance.colors.colOnLayer0
+
+                                    Behavior on color {
+                                        ColorAnimation { duration: 150 }
+                                    }
+                                }
+                            }
+
+                            StyledToolTip {
+                                text: modelData.label
+                            }
+                        }
                     }
                 }
             }

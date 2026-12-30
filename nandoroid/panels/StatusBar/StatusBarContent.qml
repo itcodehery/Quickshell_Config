@@ -56,6 +56,8 @@ Item {
 
     Behavior on contentColor { ColorAnimation { duration: 300 } }
     Behavior on subtextColor { ColorAnimation { duration: 300 } }
+    Behavior on centerContentColor { ColorAnimation { duration: 300 } }
+    Behavior on centerSubtextColor { ColorAnimation { duration: 300 } }
 
     readonly property real targetSidePadding: isCentered ? Math.max(12 * Appearance.effectiveScale, (root.width - centeredWidth) / 2) : 12 * Appearance.effectiveScale
     property real sidePadding: targetSidePadding
@@ -218,7 +220,7 @@ Item {
             text: DateTime.currentDate + " • " + DateTime.currentTime
             font.family: Appearance.font.family.numbers
             font.pixelSize: Appearance.font.pixelSize.small
-            font.weight: Font.Medium
+            font.weight: Font.Bold
             color: root.contentColor
         }
     }}
@@ -575,7 +577,7 @@ Item {
         font.family: Appearance.font.family.numbers
         text: DateTime.currentTime
         font.pixelSize: Appearance.font.pixelSize.small
-        font.weight: Font.Normal
+        font.weight: Font.Bold
         color: centerHugBg.visible ? Appearance.colors.colNotchText : root.centerContentColor
     }
 
@@ -657,7 +659,7 @@ Item {
                     font.pixelSize: Appearance.font.pixelSize.smaller
                     font.family: Appearance.font.family.numbers
                     color: root.contentColor
-                    font.weight: Font.Normal
+                    font.weight: Font.Bold
                     text: DateTime.currentTime
                     Layout.alignment: Qt.AlignRight
                 }

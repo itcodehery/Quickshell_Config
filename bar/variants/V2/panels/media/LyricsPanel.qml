@@ -105,7 +105,7 @@ PanelWindow {
                     anchors.verticalCenter: parent.verticalCenter
                     text: lyricsPanel.activeLine
                     color: root ? root.ink : "#ffffff"
-                    font.family: root ? root.barFont : "Plus Jakarta Sans"
+                    font.family: root ? root.barFont : "GTAArtDeco"
                     font.pixelSize: 11
                     font.weight: Font.DemiBold
                     elide: Text.ElideRight

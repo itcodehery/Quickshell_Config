@@ -89,10 +89,10 @@ Variants {
             height: overviewLoader.item ? overviewLoader.item.implicitHeight : 300 * Appearance.effectiveScale
 
             opacity: (GlobalStates.overviewOpen && isActive) ? 1 : 0
-            scale: (GlobalStates.overviewOpen && isActive) ? 1 : 0.9
+            scale: (GlobalStates.overviewOpen && isActive) ? 1 : 0.96
 
-            Behavior on opacity { NumberAnimation { duration: 250; easing.type: Easing.OutQuart } }
-            Behavior on scale { NumberAnimation { duration: 250; easing.type: Easing.OutBack; easing.overshoot: 1.2 } }
+            Behavior on opacity { NumberAnimation { duration: 260; easing.type: Easing.OutCubic } }
+            Behavior on scale { NumberAnimation { duration: 280; easing.type: Easing.OutCubic } }
 
             // Intercept clicks on the card to prevent backdrop from receiving them
             MouseArea {

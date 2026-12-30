@@ -446,9 +446,9 @@ Singleton {
     font: QtObject {
         property QtObject family: QtObject {
             id: typoFamily
-            property string main: Config.ready ? Config.options.appearance.fonts.main : "Plus Jakarta Sans"
-            property string numbers: Config.ready ? Config.options.appearance.fonts.numbers : "Plus Jakarta Sans"
-            property string title: Config.ready ? Config.options.appearance.fonts.title : "Plus Jakarta Sans"
+            property string main: Config.ready ? Config.options.appearance.fonts.main : "GTAArtDeco"
+            property string numbers: Config.ready ? Config.options.appearance.fonts.numbers : "GTAArtDeco"
+            property string title: Config.ready ? Config.options.appearance.fonts.title : "GTAArtDeco"
             property string iconMaterial: "Material Symbols Rounded"
             property string expressive: typoFamily.title
             property string monospace: Config.ready ? Config.options.appearance.fonts.monospace : "JetBrains Mono NF"

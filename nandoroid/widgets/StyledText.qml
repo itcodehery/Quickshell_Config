@@ -11,7 +11,7 @@ Text {
     renderType: Text.NativeRendering
     verticalAlignment: Text.AlignVCenter
     property bool shouldUseNumberFont: root.text.match(/^\d+$/) !== null
-    property var defaultFont: (Appearance.font && shouldUseNumberFont) ? Appearance.font.family.numbers : (Appearance.font ? Appearance.font.family.main : "Plus Jakarta Sans")
+    property var defaultFont: (Appearance.font && shouldUseNumberFont) ? Appearance.font.family.numbers : (Appearance.font ? Appearance.font.family.main : "GTAArtDeco")
     
     font {
         hintingPreference: Font.PreferDefaultHinting

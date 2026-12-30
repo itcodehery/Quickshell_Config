@@ -83,7 +83,7 @@ Item {
     function barColorLabel(id) { return PopupLayout.barColorLabel(id) }
 
     readonly property string mono:  "JetBrainsMono Nerd Font"
-    readonly property string barFont: "Plus Jakarta Sans"
+    readonly property string barFont: "GTAArtDeco"
 
     // ── transparency knobs (0.0 = fully transparent, 1.0 = opaque) ──
     property real barOpacity:  1.0   // durchgehende V2-Leiste

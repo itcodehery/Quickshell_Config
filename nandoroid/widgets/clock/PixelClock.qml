@@ -89,7 +89,7 @@ Item {
         width: root.tileW
         height: root.tileH
         font {
-            family: "Plus Jakarta Sans"
+            family: "GTAArtDeco"
             weight: 800
             bold: true
             pixelSize: root.glyphSize

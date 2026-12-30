@@ -164,6 +164,7 @@ Item {
             Layout.alignment: Qt.AlignVCenter
             text: DateTime.currentTime
             font.pixelSize: Appearance.font.pixelSize.small
+            font.weight: Font.Bold
             font.features: { "tnum": 1 }
             color: Appearance.colors.colNotchText
         }
